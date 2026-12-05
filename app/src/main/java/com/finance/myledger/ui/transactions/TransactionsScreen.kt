@@ -19,6 +19,7 @@ import com.finance.myledger.ui.common.LabelPicker
 import com.finance.myledger.ui.common.describe
 import com.finance.myledger.ui.common.label
 import com.finance.myledger.ui.dashboard.components.formatKes
+import com.finance.myledger.ui.theme.MetaStyle
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -88,7 +89,7 @@ fun TransactionsScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text("All Transactions") },
+                title = { Text("All transactions") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -135,7 +136,7 @@ fun TransactionsScreen(
                             style = MaterialTheme.typography.titleLarge
                         )
                         Text(
-                            text = "Parsed SMS will show up here.",
+                            text = "M-PESA messages you receive will show up here",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -150,12 +151,12 @@ fun TransactionsScreen(
                             stickyHeader {
                                 Text(
                                     text = group.dayLabel,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .background(MaterialTheme.colorScheme.surface)
-                                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                                        .background(MaterialTheme.colorScheme.background)
+                                        .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp)
                                 )
                             }
                             items(
@@ -164,10 +165,9 @@ fun TransactionsScreen(
                             ) { tx ->
                                 TransactionRow(
                                     transaction = tx,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                                    onClick = { editing = tx }
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = { editing = tx },
+                                    contentPadding = 16.dp
                                 )
                             }
                         }
@@ -198,10 +198,11 @@ private fun EditTransactionSheet(
             "${formatKes(transaction.amount)} · " +
                 SimpleDateFormat("d MMM yyyy, h:mm a", Locale.getDefault()).format(Date(transaction.timestamp)) +
                 " · now: $current",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = MetaStyle,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp)
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(20.dp))
         if (transaction.kind == TransactionKind.REVERSAL) {
             Text(
                 "This reversal cancels ${transaction.reversesId ?: "an earlier transaction"}. " +

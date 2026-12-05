@@ -1,28 +1,26 @@
 package com.finance.myledger.ui.dashboard.components
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
-import com.finance.myledger.domain.model.Category
 import com.finance.myledger.domain.model.CategorySpend
+import com.finance.myledger.ui.common.LedgerCard
+import com.finance.myledger.ui.common.ShareBar
+import com.finance.myledger.ui.common.label
+import com.finance.myledger.ui.theme.LedgerTheme
 
 /**
- * Monthly spend card with a Canvas-drawn category bar chart (no third-party charting lib).
+ * This month's spend and how it splits by category. A share reads best as a ranked list with
+ * thin bars: the largest category carries the accent, the rest stay neutral.
  */
 @Composable
 fun MonthlySpendChart(
@@ -30,86 +28,49 @@ fun MonthlySpendChart(
     categorySpend: List<CategorySpend>,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    LedgerCard(modifier = modifier) {
+        Text(
+            text = "Spent this month",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(text = formatKes(monthlyTotal), style = MaterialTheme.typography.headlineLarge)
+        Spacer(modifier = Modifier.height(16.dp))
+
+        if (categorySpend.isEmpty()) {
             Text(
-                text = "Monthly Spend",
-                style = MaterialTheme.typography.titleMedium
+                text = "No spending this month",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = formatKes(monthlyTotal),
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.height(16.dp))
+            return@LedgerCard
+        }
 
-            if (categorySpend.isEmpty()) {
-                Text(
-                    text = "No outbound spend this month",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                val barColor = MaterialTheme.colorScheme.primary
-                val labelColor = MaterialTheme.colorScheme.onSurface
-                val maxTotal = categorySpend.maxOf { it.total }.coerceAtLeast(1.0)
-
-                Canvas(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(180.dp)
-                ) {
-                    val barCount = categorySpend.size
-                    val gap = 12.dp.toPx()
-                    val labelHeight = 28.dp.toPx()
-                    val chartHeight = size.height - labelHeight
-                    val barWidth = (size.width - gap * (barCount + 1)) / barCount
-
-                    categorySpend.forEachIndexed { index, spend ->
-                        val barHeight = (spend.total / maxTotal * chartHeight).toFloat()
-                        val left = gap + index * (barWidth + gap)
-                        val top = chartHeight - barHeight
-
-                        drawRoundRect(
-                            color = barColor,
-                            topLeft = Offset(left, top),
-                            size = Size(barWidth, barHeight),
-                            cornerRadius = CornerRadius(8.dp.toPx())
-                        )
-
-                        drawContext.canvas.nativeCanvas.apply {
-                            val paint = android.graphics.Paint().apply {
-                                color = labelColor.toArgb()
-                                textAlign = android.graphics.Paint.Align.CENTER
-                                textSize = 10.dp.toPx()
-                                isAntiAlias = true
-                            }
-                            drawText(
-                                shortLabel(spend.category),
-                                left + barWidth / 2f,
-                                size.height - 4.dp.toPx(),
-                                paint
-                            )
-                        }
-                    }
+        val ranked = categorySpend.sortedByDescending { it.total }
+        val total = ranked.sumOf { it.total }.coerceAtLeast(0.01)
+        ranked.forEachIndexed { index, spend ->
+            Column(Modifier.padding(vertical = 8.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        spend.category.label(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        "${(spend.total / total * 100).toInt()}%",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(end = 12.dp)
+                    )
+                    Text(formatAmount(spend.total), style = MaterialTheme.typography.titleSmall)
                 }
+                Spacer(Modifier.height(8.dp))
+                ShareBar(
+                    fraction = (spend.total / total).toFloat(),
+                    color = if (index == 0) MaterialTheme.colorScheme.primary
+                    else LedgerTheme.colors.chartNeutral
+                )
             }
         }
     }
-}
-
-private fun shortLabel(category: Category): String = when (category) {
-    Category.AIRTIME -> "Airtime"
-    Category.UTILITIES -> "Utils"
-    Category.SHOPPING -> "Shop"
-    Category.TRANSPORT -> "Transit"
-    Category.PERSON_TO_PERSON -> "P2P"
-    Category.OTHER -> "Other"
 }

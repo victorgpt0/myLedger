@@ -34,8 +34,8 @@ import com.finance.myledger.ui.analytics.moneyin.components.SourceBreakdownCard
 import com.finance.myledger.ui.analytics.moneyin.components.SpendingSummaryCard
 import com.finance.myledger.ui.analytics.moneyin.components.TwoWayContactsCard
 import com.finance.myledger.ui.common.DateRangeSelector
-import com.finance.myledger.ui.theme.ExpenseRed
-import com.finance.myledger.ui.theme.IncomeGreen
+import com.finance.myledger.ui.theme.LedgerTheme
+import com.finance.myledger.ui.common.Spacing
 
 /**
  * People & places: who money comes from and goes to. One switch flips between Money in and
@@ -63,16 +63,25 @@ fun MoneyInScreen(
                     .fillMaxSize()
                     .padding(padding)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(Spacing.between)
             ) {
                 SingleChoiceSegmentedButtonRow(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                    modifier = Modifier.fillMaxWidth().padding(start = Spacing.page, end = Spacing.page, top = 4.dp)
                 ) {
                     DirectionFilter.entries.forEachIndexed { index, option ->
                         SegmentedButton(
                             selected = state.direction == option,
                             onClick = { viewModel.onDirectionSelected(option) },
-                            shape = SegmentedButtonDefaults.itemShape(index, DirectionFilter.entries.size)
+                            shape = SegmentedButtonDefaults.itemShape(
+                                index,
+                                DirectionFilter.entries.size,
+                                baseShape = MaterialTheme.shapes.small
+                            ),
+                            colors = SegmentedButtonDefaults.colors(
+                                inactiveContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                activeBorderColor = LedgerTheme.colors.hairline,
+                                inactiveBorderColor = LedgerTheme.colors.hairline
+                            )
                         ) {
                             Text(if (option == DirectionFilter.MONEY_IN) "Money in" else "Money out")
                         }
@@ -81,7 +90,7 @@ fun MoneyInScreen(
                 DateRangeSelector(selected = state.selectedRange, onSelected = viewModel::onRangeSelected)
 
                 val a = state.analytics
-                val pad = Modifier.padding(horizontal = 16.dp)
+                val pad = Modifier.padding(horizontal = Spacing.page)
                 if (state.direction == DirectionFilter.MONEY_IN) {
                     IncomeSummaryCard(a.incomeTotal, a.savingsAndLoansTotal, pad)
                     IncomeByMonthChart(a.monthlyBySource, pad)
@@ -91,7 +100,6 @@ fun MoneyInScreen(
                         subtitle = "Income only",
                         items = a.topSenders,
                         emptyText = "No income in this range",
-                        barColor = IncomeGreen,
                         modifier = pad
                     )
                     RegularPaymentsCard(
@@ -108,7 +116,6 @@ fun MoneyInScreen(
                         subtitle = "Spending only",
                         items = a.topPayees,
                         emptyText = "No spending in this range",
-                        barColor = ExpenseRed,
                         modifier = pad
                     )
                     RegularPaymentsCard(
@@ -124,9 +131,9 @@ fun MoneyInScreen(
                     "Names are grouped even when M-PESA writes them differently or hides part of the phone number.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier.padding(horizontal = Spacing.page)
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Spacing.page))
             }
         }
     }

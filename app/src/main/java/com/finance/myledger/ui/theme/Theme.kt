@@ -1,85 +1,125 @@
 package com.finance.myledger.ui.theme
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 
 private val LightColorScheme = lightColorScheme(
-    primary = md_theme_light_primary,
-    onPrimary = md_theme_light_onPrimary,
-    primaryContainer = md_theme_light_primaryContainer,
-    onPrimaryContainer = md_theme_light_onPrimaryContainer,
-    secondary = md_theme_light_secondary,
-    onSecondary = md_theme_light_onSecondary,
-    secondaryContainer = md_theme_light_secondaryContainer,
-    onSecondaryContainer = md_theme_light_onSecondaryContainer,
-    tertiary = md_theme_light_tertiary,
-    onTertiary = md_theme_light_onTertiary,
-    tertiaryContainer = md_theme_light_tertiaryContainer,
-    onTertiaryContainer = md_theme_light_onTertiaryContainer,
-    error = md_theme_light_error,
-    onError = md_theme_light_onError,
-    errorContainer = md_theme_light_errorContainer,
-    onErrorContainer = md_theme_light_onErrorContainer,
-    background = md_theme_light_background,
-    onBackground = md_theme_light_onBackground,
-    surface = md_theme_light_surface,
-    onSurface = md_theme_light_onSurface,
-    surfaceVariant = md_theme_light_surfaceVariant,
-    onSurfaceVariant = md_theme_light_onSurfaceVariant,
-    outline = md_theme_light_outline
+    primary = AccentLight,
+    onPrimary = Color.White,
+    primaryContainer = AccentLightContainer,
+    onPrimaryContainer = AccentLightOnContainer,
+    inversePrimary = AccentDark,
+    // Secondary drives chip and nav selection: a neutral surface step, not a second hue.
+    secondary = InkSecondary,
+    onSecondary = Color.White,
+    secondaryContainer = PaperRaisedHigh,
+    onSecondaryContainer = InkPrimary,
+    tertiary = AccentLight,
+    onTertiary = Color.White,
+    tertiaryContainer = AccentLightContainer,
+    onTertiaryContainer = AccentLightOnContainer,
+    error = Color(0xFFDC2626),
+    onError = Color.White,
+    errorContainer = Color(0xFFFDECEC),
+    onErrorContainer = Color(0xFF7F1D1D),
+    background = PaperBackground,
+    onBackground = InkPrimary,
+    surface = PaperBackground,
+    onSurface = InkPrimary,
+    surfaceVariant = PaperRaised,
+    onSurfaceVariant = InkSecondary,
+    surfaceTint = Color.Transparent,
+    inverseSurface = Color(0xFF262626),
+    inverseOnSurface = Color(0xFFF5F5F5),
+    outline = InkMuted,
+    outlineVariant = PaperHairline,
+    scrim = Color.Black,
+    surfaceBright = PaperCard,
+    surfaceDim = PaperRaised,
+    surfaceContainerLowest = PaperCard,
+    surfaceContainerLow = PaperCard,
+    surfaceContainer = PaperBackground,
+    surfaceContainerHigh = PaperCard,
+    surfaceContainerHighest = PaperRaisedHigh,
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = md_theme_dark_primary,
-    onPrimary = md_theme_dark_onPrimary,
-    primaryContainer = md_theme_dark_primaryContainer,
-    onPrimaryContainer = md_theme_dark_onPrimaryContainer,
-    secondary = md_theme_dark_secondary,
-    onSecondary = md_theme_dark_onSecondary,
-    secondaryContainer = md_theme_dark_secondaryContainer,
-    onSecondaryContainer = md_theme_dark_onSecondaryContainer,
-    tertiary = md_theme_dark_tertiary,
-    onTertiary = md_theme_dark_onTertiary,
-    tertiaryContainer = md_theme_dark_tertiaryContainer,
-    onTertiaryContainer = md_theme_dark_onTertiaryContainer,
-    error = md_theme_dark_error,
-    onError = md_theme_dark_onError,
-    errorContainer = md_theme_dark_errorContainer,
-    onErrorContainer = md_theme_dark_onErrorContainer,
-    background = md_theme_dark_background,
-    onBackground = md_theme_dark_onBackground,
-    surface = md_theme_dark_surface,
-    onSurface = md_theme_dark_onSurface,
-    surfaceVariant = md_theme_dark_surfaceVariant,
-    onSurfaceVariant = md_theme_dark_onSurfaceVariant,
-    outline = md_theme_dark_outline
+    primary = AccentDark,
+    onPrimary = Color(0xFF0F2A21),
+    primaryContainer = AccentDarkContainer,
+    onPrimaryContainer = AccentDarkOnContainer,
+    inversePrimary = AccentLight,
+    secondary = ChalkSecondary,
+    onSecondary = NightBackground,
+    secondaryContainer = NightRaisedHigh,
+    onSecondaryContainer = ChalkPrimary,
+    tertiary = AccentDark,
+    onTertiary = Color(0xFF0F2A21),
+    tertiaryContainer = AccentDarkContainer,
+    onTertiaryContainer = AccentDarkOnContainer,
+    error = Color(0xFFE5484D),
+    onError = Color(0xFF2A0A0B),
+    errorContainer = Color(0xFF3B1517),
+    onErrorContainer = Color(0xFFFFD7D8),
+    background = NightBackground,
+    onBackground = ChalkPrimary,
+    surface = NightBackground,
+    onSurface = ChalkPrimary,
+    surfaceVariant = NightRaised,
+    onSurfaceVariant = ChalkSecondary,
+    surfaceTint = Color.Transparent,
+    inverseSurface = ChalkPrimary,
+    inverseOnSurface = NightBackground,
+    outline = ChalkMuted,
+    outlineVariant = NightHairline,
+    scrim = Color.Black,
+    surfaceBright = NightRaised,
+    surfaceDim = NightDeepest,
+    surfaceContainerLowest = NightDeepest,
+    surfaceContainerLow = NightCard,
+    surfaceContainer = NightBackground,
+    surfaceContainerHigh = NightCard,
+    surfaceContainerHighest = NightRaised,
 )
 
+/** Radius by size: controls 8, cards 16, sheets 20. Not everything is a pill. */
+private val LedgerShapes = Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(20.dp),
+)
+
+/**
+ * App theme. Dynamic (wallpaper) colour is deliberately not offered: it would replace the
+ * neutral ramp with whatever hue the wallpaper has.
+ */
 @Composable
 fun MyLedgerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+    CompositionLocalProvider(LocalLedgerColors provides if (darkTheme) DarkLedgerColors else LightLedgerColors) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
+            typography = Typography,
+            shapes = LedgerShapes,
+            content = content
+        )
     }
+}
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+object LedgerTheme {
+    val colors: LedgerColors
+        @Composable @ReadOnlyComposable get() = LocalLedgerColors.current
 }

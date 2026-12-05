@@ -1,13 +1,9 @@
 package com.finance.myledger.ui.analytics.time.components
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,7 +12,12 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.sp
+import com.finance.myledger.ui.common.LedgerCard
+import com.finance.myledger.ui.common.SectionHeader
+import com.finance.myledger.ui.common.rememberChartLabelPaint
+import com.finance.myledger.ui.theme.LedgerTheme
 import androidx.compose.ui.unit.dp
 import com.finance.myledger.domain.model.WeekdayAverage
 import com.finance.myledger.ui.common.formatCompact
@@ -39,80 +40,65 @@ fun WeekdayAverageChart(
     days: List<WeekdayAverage>,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text("Spending by weekday", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "Average spent on each day of the week",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(12.dp))
+    LedgerCard(modifier = modifier) {
+        SectionHeader("Spending by weekday", "Average spent on each day of the week")
+        Spacer(modifier = Modifier.height(16.dp))
 
-            val byDay = days.associateBy { it.dayOfWeek }
-            val ordered = WEEK_ORDER.map { byDay[it] ?: WeekdayAverage(it, 0.0, 0) }
-            val totalSpend = ordered.sumOf { it.total }
-            if (totalSpend <= 0.0) {
-                Text("No spending in this range", style = MaterialTheme.typography.bodyMedium)
-                return@Column
-            }
+        val byDay = days.associateBy { it.dayOfWeek }
+        val ordered = WEEK_ORDER.map { byDay[it] ?: WeekdayAverage(it, 0.0, 0) }
+        val totalSpend = ordered.sumOf { it.total }
+        if (totalSpend <= 0.0) {
+            Text("No spending in this range", style = MaterialTheme.typography.bodyMedium)
+            return@LedgerCard
+        }
 
-            val peak = ordered.maxBy { it.average }
-            val typicalDay = totalSpend / ordered.sumOf { it.occurrences }.coerceAtLeast(1)
-            Text(
-                text = "Most on ${LONG[peak.dayOfWeek]}: ${formatKes(peak.average)} on average",
-                style = MaterialTheme.typography.bodyLarge
-            )
-            Text(
-                text = "A typical day is ${formatKes(typicalDay)}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(12.dp))
+        val peak = ordered.maxBy { it.average }
+        val typicalDay = totalSpend / ordered.sumOf { it.occurrences }.coerceAtLeast(1)
+        Text(
+            text = "Most on ${LONG[peak.dayOfWeek]}: ${formatKes(peak.average)} on average",
+            style = MaterialTheme.typography.bodyLarge
+        )
+        Text(
+            text = "A typical day is ${formatKes(typicalDay)}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(16.dp))
 
-            val maxVal = peak.average.coerceAtLeast(1.0)
-            val strong = MaterialTheme.colorScheme.primary
-            val muted = strong.copy(alpha = 0.4f)
-            val labelColor = MaterialTheme.colorScheme.onSurface
+        val maxVal = peak.average.coerceAtLeast(1.0)
+        val strong = MaterialTheme.colorScheme.primary
+        val muted = LedgerTheme.colors.chartNeutral
+        val density = LocalDensity.current
+        val paint = rememberChartLabelPaint(textSizePx = with(density) { 11.sp.toPx() })
 
-            Canvas(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(170.dp)
-            ) {
-                val gap = 8.dp.toPx()
-                val labelH = 20.dp.toPx()
-                val valueH = 16.dp.toPx()
-                val chartH = size.height - labelH - valueH
-                val barW = (size.width - gap * 8) / 7
-                val paint = android.graphics.Paint().apply {
-                    color = labelColor.toArgb()
-                    textAlign = android.graphics.Paint.Align.CENTER
-                    textSize = 10.dp.toPx()
-                    isAntiAlias = true
-                }
-                ordered.forEachIndexed { index, day ->
-                    val h = (day.average / maxVal * chartH).toFloat()
-                    val left = gap + index * (barW + gap)
-                    val top = valueH + chartH - h
-                    drawRoundRect(
-                        color = if (day.dayOfWeek == peak.dayOfWeek) strong else muted,
-                        topLeft = Offset(left, top),
-                        size = Size(barW, h),
-                        cornerRadius = CornerRadius(6.dp.toPx())
-                    )
-                    if (day.average > 0) {
-                        drawContext.canvas.nativeCanvas.drawText(
-                            formatCompact(day.average), left + barW / 2f, top - 4.dp.toPx(), paint
-                        )
-                    }
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(140.dp)
+        ) {
+            val gap = 12.dp.toPx()
+            val labelH = 20.dp.toPx()
+            val valueH = 16.dp.toPx()
+            val chartH = size.height - labelH - valueH
+            val barW = (size.width - gap * 8) / 7
+            ordered.forEachIndexed { index, day ->
+                val h = (day.average / maxVal * chartH).toFloat()
+                val left = gap + index * (barW + gap)
+                val top = valueH + chartH - h
+                drawRoundRect(
+                    color = if (day.dayOfWeek == peak.dayOfWeek) strong else muted,
+                    topLeft = Offset(left, top),
+                    size = Size(barW, h),
+                    cornerRadius = CornerRadius(2.dp.toPx())
+                )
+                if (day.average > 0) {
                     drawContext.canvas.nativeCanvas.drawText(
-                        SHORT.getValue(day.dayOfWeek), left + barW / 2f, size.height - 4.dp.toPx(), paint
+                        formatCompact(day.average), left + barW / 2f, top - 4.dp.toPx(), paint
                     )
                 }
+                drawContext.canvas.nativeCanvas.drawText(
+                    SHORT.getValue(day.dayOfWeek), left + barW / 2f, size.height - 4.dp.toPx(), paint
+                )
             }
         }
     }

@@ -16,7 +16,9 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,12 +34,12 @@ import com.finance.myledger.ui.dashboard.components.BalanceGapsCard
 import com.finance.myledger.ui.dashboard.components.ReviewBanner
 import com.finance.myledger.ui.dashboard.components.MonthlySpendChart
 import com.finance.myledger.ui.dashboard.components.RecentActivityCard
-import com.finance.myledger.ui.dashboard.components.formatKes
+import com.finance.myledger.ui.common.Spacing
 import com.finance.myledger.ui.permission.SmsPermissionScreen
 
 /**
  * Dashboard screen — core baseline ("what's happening right now").
- * Historic / merchant analysis lives on the Time and Merchants tabs.
+ * Historic analysis lives on the Trends and People tabs.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,7 +68,7 @@ fun DashboardScreen(
         }
         DashboardUiState.Empty -> {
             Scaffold(
-                topBar = { TopAppBar(title = { Text("myLedger") }) }
+                topBar = { LedgerTopBar() }
             ) { padding ->
                 Column(
                     modifier = Modifier
@@ -98,7 +100,7 @@ fun DashboardScreen(
         }
         is DashboardUiState.Success -> {
             Scaffold(
-                topBar = { TopAppBar(title = { Text("myLedger") }) }
+                topBar = { LedgerTopBar() }
             ) { padding ->
                 PullToRefreshBox(
                     isRefreshing = state.isSyncing,
@@ -111,36 +113,37 @@ fun DashboardScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                            .padding(horizontal = Spacing.page, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.between)
                     ) {
                         BalanceCard(
                             balance = state.balance,
                             hidden = state.balanceHidden,
-                            onToggleHidden = viewModel::toggleBalanceHidden
-                        )
-
-                        Text(
-                            text = "Fees paid this month: ${formatKes(state.feesPaidThisMonth)}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            onToggleHidden = viewModel::toggleBalanceHidden,
+                            feesThisMonth = state.feesPaidThisMonth
                         )
 
                         // Shown near the top: on first run the import is the main thing happening.
                         if (state.isBackfilling) {
                             Column {
                                 Text(
-                                    text = "Importing SMS…",
-                                    style = MaterialTheme.typography.labelLarge
+                                    text = "Importing M-PESA messages",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 if (state.backfillProgress != null) {
                                     LinearProgressIndicator(
                                         progress = { state.backfillProgress },
-                                        modifier = Modifier.fillMaxWidth()
+                                        modifier = Modifier.fillMaxWidth(),
+                                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                        drawStopIndicator = {}
                                     )
                                 } else {
-                                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                    LinearProgressIndicator(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        trackColor = MaterialTheme.colorScheme.surfaceVariant
+                                    )
                                 }
                             }
                         }
@@ -166,11 +169,11 @@ fun DashboardScreen(
 
                         // Rarely needed, so it stays at the bottom.
                         if (!state.isBackfilling) {
-                            Button(
+                            TextButton(
                                 onClick = { viewModel.startBackfill() },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.align(Alignment.CenterHorizontally)
                             ) {
-                                Text("Full SMS rescan")
+                                Text("Rescan all M-PESA messages")
                             }
                         }
                         Spacer(modifier = Modifier.height(8.dp))
@@ -179,4 +182,14 @@ fun DashboardScreen(
             }
         }
     }
+}
+
+/** The wordmark in the interface face; no logo tile. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LedgerTopBar() {
+    TopAppBar(
+        title = { Text("myLedger", style = MaterialTheme.typography.titleLarge) },
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+    )
 }
