@@ -28,7 +28,12 @@ data class Transaction(
      * transaction it reverses are both left out of every income/expense/fee total (they net to
      * nothing), but stay visible in transaction lists.
      */
-    val reversesId: String? = null
+    val reversesId: String? = null,
+    /**
+     * Captured from a recognised M-PESA sender but not matching any known message shape. Kept in
+     * lists and the balance chain, but excluded from every total until the user reviews and labels it.
+     */
+    val needsReview: Boolean = false
 )
 
 enum class Direction { IN, OUT }
@@ -46,6 +51,8 @@ enum class TransactionKind {
     DIVIDEND,
     /** Reversal of an earlier transaction; see [Transaction.reversesId]. */
     REVERSAL,
+    /** Money borrowed or repaid (Fuliza, M-Shwari, Hustler Fund, a lender the user labelled). Always a TRANSFER. */
+    LOAN,
     OTHER
 }
 

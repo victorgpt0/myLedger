@@ -26,7 +26,8 @@ import com.finance.myledger.domain.model.TransactionType
         Index(value = ["category"]),
         Index(value = ["type"]),
         Index(value = ["counterparty"]),
-        Index(value = ["reversesId"])
+        Index(value = ["reversesId"]),
+        Index(value = ["needsReview"])
     ]
 )
 data class TransactionEntity(
@@ -44,7 +45,9 @@ data class TransactionEntity(
     val timestamp: Long,
     val rawMessage: String,
     /** Set on reversal rows: the id of the transaction they cancel. See [COUNTED]. */
-    val reversesId: String? = null
+    val reversesId: String? = null,
+    /** Default must match MIGRATION_4_5 so Room's schema validation passes for migrated DBs. */
+    @ColumnInfo(defaultValue = "0") val needsReview: Boolean = false
 )
 
 data class CategoryTotalRow(

@@ -14,6 +14,8 @@ object CounterpartyName {
     private val PHONE = Regex("""(?:\+?254|0)?\s?\d{2,4}[\d*\s]*\*{2,}[\d*]*|(?:\+?254|0)\s?[17]\d{2}\s?\d{3}\s?\d{3}""")
     private val ACCOUNT_SUFFIX = Regex("""\s+for account\b.*$""", RegexOption.IGNORE_CASE)
     private val LEADING_YEAR = Regex("""^(?:19|20)\d{2}\s+""")
+    // Agent/till numbers M-PESA puts before the name: "123456 - CORNER SHOP AGENT".
+    private val LEADING_AGENT_NUMBER = Regex("""^\d{4,}\s*-\s*""")
     private val SPACES = Regex("""\s+""")
 
     /** Human-readable name: cleaned, original casing kept. */
@@ -21,6 +23,7 @@ object CounterpartyName {
         raw.replace(ACCOUNT_SUFFIX, "")
             .replace(PHONE, " ")
             .replace(LEADING_YEAR, "")
+            .replace(LEADING_AGENT_NUMBER, "")
             .replace(SPACES, " ")
             .trim()
             .trimEnd('.', ',', '-')

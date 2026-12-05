@@ -109,5 +109,6 @@ private fun kindLabel(kind: TransactionKind): String = when (kind) {
     TransactionKind.DEPOSIT -> "Cash deposits"
     TransactionKind.DIVIDEND -> "Dividends"
     TransactionKind.REVERSAL -> "Reversals"
+    TransactionKind.LOAN -> "Loans"
     TransactionKind.OTHER -> "Other transactions"
 }

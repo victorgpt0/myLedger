@@ -65,6 +65,7 @@ class MigrationsTest {
         try {
             val rows = TransactionRepositoryImpl(db.transactionDao()).observeAll().first()
             assertThat(rows.map { it.reversesId }.toSet()).containsExactly(null) // 3 → 4 column added, empty
+            assertThat(rows.map { it.needsReview }.toSet()).containsExactly(false) // 4 → 5 column added; old rows counted
             val kinds = rows.associate { it.id to it.kind }
             assertThat(kinds).containsExactly(
                 "PAID000001", TransactionKind.BUY_GOODS,

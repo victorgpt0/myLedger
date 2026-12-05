@@ -2,7 +2,26 @@ package com.finance.myledger.domain.balance
 
 import com.finance.myledger.domain.model.Direction
 import com.finance.myledger.domain.model.Transaction
+import kotlin.math.abs
 import kotlin.math.roundToLong
+
+/**
+ * A break in the balance chain: between [fromTimestamp] and [timestamp] the balance moved by
+ * [amount] with no stored SMS to explain it (a deleted SMS, an unrecognised one, or money moved
+ * outside M-PESA's messages).
+ */
+data class BalanceGap(
+    val betweenIds: Pair<String, String>,
+    val amount: Double,
+    val direction: Direction,
+    /** When the later transaction happened — the gap is noticed here. */
+    val timestamp: Long,
+    /** When the earlier transaction happened — the gap opened after this. */
+    val fromTimestamp: Long = timestamp
+) {
+    /** Stable identity for "dismiss this hint". */
+    val key: String get() = "${betweenIds.first}>${betweenIds.second}"
+}
 
 /**
  * Picks the most recent transaction among ones sharing the same timestamp.
@@ -19,6 +38,7 @@ import kotlin.math.roundToLong
  * Falls back to the first candidate (caller's order) when the chain is ambiguous or broken,
  * e.g. a missing SMS or a cycle such as send 10 / receive 10.
  */
+
 object BalanceChainResolver {
 
     fun latest(candidates: List<Transaction>): Transaction? {
@@ -50,6 +70,32 @@ object BalanceChainResolver {
             start = end
         }
         return result
+    }
+
+    /**
+     * Finds gaps between consecutive balance-bearing rows in chronological order. For A → B the
+     * expected balance before B is A's balanceAfter; the difference is the missing amount and its
+     * direction. A tolerance of one cent ignores rounding noise. This is a hint, not a guarantee:
+     * an unparsed SMS, an off-device transfer or a malformed chain can all produce a gap.
+     */
+    fun findGaps(transactions: List<Transaction>): List<BalanceGap> {
+        val ordered = orderNewestFirst(transactions)
+            .asReversed()
+            .filter { it.balanceAfter != null }
+        if (ordered.size < 2) return emptyList()
+
+        return ordered.zipWithNext().mapNotNull { (previous, next) ->
+            if (previous.source != next.source) return@mapNotNull null
+            val difference = balanceBeforeCents(next) - cents(previous.balanceAfter!!)
+            if (abs(difference) < 2L) return@mapNotNull null
+            BalanceGap(
+                betweenIds = previous.id to next.id,
+                amount = abs(difference) / 100.0,
+                direction = if (difference > 0) Direction.IN else Direction.OUT,
+                timestamp = next.timestamp,
+                fromTimestamp = previous.timestamp
+            )
+        }
     }
 
     // Repeatedly peel off the chain tail. Tie runs are a handful of rows, so O(n²) is fine.

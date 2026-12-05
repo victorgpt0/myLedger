@@ -6,6 +6,7 @@ import androidx.room.Room
 import com.finance.myledger.data.local.AppDatabase
 import com.finance.myledger.data.local.Migrations
 import com.finance.myledger.data.local.TransactionDao
+import com.finance.myledger.data.local.UserRuleDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -30,6 +31,9 @@ object DatabaseModule {
 
     @Provides
     fun provideTransactionDao(db: AppDatabase): TransactionDao = db.transactionDao()
+
+    @Provides
+    fun provideUserRuleDao(db: AppDatabase): UserRuleDao = db.userRuleDao()
 
     @Provides
     fun provideContentResolver(@ApplicationContext context: Context): ContentResolver =

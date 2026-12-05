@@ -1,5 +1,27 @@
 package com.finance.myledger.ui.transactions
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.style.TextOverflow
+import com.finance.myledger.domain.model.Category
+import com.finance.myledger.domain.model.Transaction
+import com.finance.myledger.domain.model.TransactionKind
+import com.finance.myledger.domain.rules.RuleKeys
+import com.finance.myledger.domain.rules.TransactionLabel
+import com.finance.myledger.ui.common.LabelPicker
+import com.finance.myledger.ui.common.describe
+import com.finance.myledger.ui.common.label
+import com.finance.myledger.ui.dashboard.components.formatKes
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +42,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -39,12 +62,30 @@ import com.finance.myledger.ui.dashboard.components.TransactionRow
 @Composable
 fun TransactionsScreen(
     onBack: () -> Unit,
+    onReview: () -> Unit,
     viewModel: TransactionsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isRefreshing = (uiState as? TransactionsUiState.Success)?.isSyncing == true
+    var editing by remember { mutableStateOf<Transaction?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(Unit) { viewModel.messages.collect { snackbarHostState.showSnackbar(it) } }
+
+    editing?.let { tx ->
+        ModalBottomSheet(onDismissRequest = { editing = null }) {
+            EditTransactionSheet(
+                transaction = tx,
+                impactOf = { type, category -> viewModel.impact(tx, type, category) },
+                onSave = { type, category ->
+                    viewModel.correct(tx, type, category)
+                    editing = null
+                }
+            )
+        }
+    }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text("All Transactions") },
@@ -54,6 +95,12 @@ fun TransactionsScreen(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back"
                         )
+                    }
+                },
+                actions = {
+                    val count = (uiState as? TransactionsUiState.Success)?.needsReviewCount ?: 0
+                    if (count > 0) {
+                        TextButton(onClick = onReview) { Text("Review ($count)") }
                     }
                 }
             )
@@ -119,7 +166,8 @@ fun TransactionsScreen(
                                     transaction = tx,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                                    onClick = { editing = tx }
                                 )
                             }
                         }
@@ -129,3 +177,47 @@ fun TransactionsScreen(
         }
     }
 }
+
+/** Bottom sheet for correcting one transaction: what it is now, then the shared [LabelPicker]. */
+@Composable
+private fun EditTransactionSheet(
+    transaction: Transaction,
+    impactOf: suspend (TransactionLabel, Category) -> Int,
+    onSave: (TransactionLabel, Category) -> Unit
+) {
+    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 32.dp)) {
+        Text(
+            RuleKeys.display(transaction.counterparty),
+            style = MaterialTheme.typography.titleLarge,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        val currentLabel = TransactionLabel.of(transaction)
+        val current = currentLabel.describe(transaction.category)
+        Text(
+            "${formatKes(transaction.amount)} · " +
+                SimpleDateFormat("d MMM yyyy, h:mm a", Locale.getDefault()).format(Date(transaction.timestamp)) +
+                " · now: $current",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(16.dp))
+        if (transaction.kind == TransactionKind.REVERSAL) {
+            Text(
+                "This reversal cancels ${transaction.reversesId ?: "an earlier transaction"}. " +
+                    "Neither is counted in your totals, so there's nothing to label.",
+                style = MaterialTheme.typography.bodyMedium
+            )
+        } else {
+            LabelPicker(
+                transaction = transaction,
+                initialLabel = currentLabel,
+                impactOf = impactOf,
+                onSave = onSave,
+                saveLabel = "Save change",
+                learnsShape = transaction.needsReview
+            )
+        }
+    }
+}
+

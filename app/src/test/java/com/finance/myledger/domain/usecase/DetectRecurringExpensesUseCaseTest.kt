@@ -78,9 +78,12 @@ class DetectRecurringExpensesUseCaseTest {
     /** Stub — only [DetectRecurringExpensesUseCase.detect] is exercised here. */
     private object EmptyRepo : TransactionRepository {
         override suspend fun insert(transaction: Transaction) = Unit
+        override suspend fun update(transaction: Transaction) = Unit
         override fun observeAll() = emptyFlow<List<Transaction>>()
         override fun observeRecent(limit: Int) = emptyFlow<List<Transaction>>()
         override fun observeInRange(bounds: DateRangeBounds) = emptyFlow<List<Transaction>>()
+        override fun observeNeedsReview() = emptyFlow<List<Transaction>>()
+        override suspend fun deleteNeedsReview() = Unit
         override fun observeCountedInRange(bounds: DateRangeBounds) = emptyFlow<List<Transaction>>()
         override fun observeLatestBalance() = emptyFlow<Double?>()
         override fun observeExpenseTotalInRange(bounds: DateRangeBounds) = emptyFlow<Double>()

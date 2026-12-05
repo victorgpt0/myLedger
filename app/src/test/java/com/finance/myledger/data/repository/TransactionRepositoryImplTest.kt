@@ -82,6 +82,17 @@ class TransactionRepositoryImplTest {
     }
 
     @Test
+    fun deleteNeedsReview_removesOnlyUnlabelledRows() = runTest {
+        repository.insert(sampleTx(id = "REV1111111", amount = 50.0).copy(needsReview = true))
+        repository.insert(sampleTx(id = "KEEP111111", amount = 20.0))
+
+        repository.deleteNeedsReview()
+
+        assertThat(repository.observeNeedsReview().first()).isEmpty()
+        assertThat(repository.observeAll().first().map { it.id }).containsExactly("KEEP111111")
+    }
+
+    @Test
     fun observeExpenseTotal_excludesTransfers() = runTest {
         val bounds = DateRangeBounds(0L, Long.MAX_VALUE)
         repository.insert(sampleTx(id = "EXP1111111", amount = 100.0, type = TransactionType.EXPENSE))
@@ -213,6 +224,24 @@ class TransactionRepositoryImplTest {
             Triple("Jane Wanjiku", 150.0, 2),
             Triple("Stanbic Bank", 100.0, 2)
         ).inOrder()
+    }
+
+    @Test
+    fun needsReviewRows_stayInListsAndBalanceButNotTotals() = runTest {
+        val bounds = DateRangeBounds(0L, Long.MAX_VALUE)
+        repository.insert(sampleTx(id = "REAL000001", amount = 100.0))
+        repository.insert(
+            sampleTx(
+                id = "UNKN000001", amount = 900.0, balance = 1_000.0,
+                timestamp = 2_000L
+            ).copy(needsReview = true)
+        )
+
+        assertThat(repository.observeAll().first()).hasSize(2)
+        assertThat(repository.observeNeedsReview().first().map { it.id }).containsExactly("UNKN000001")
+        assertThat(repository.observeLatestBalance().first()).isEqualTo(1_000.0)
+        assertThat(repository.observePeriodTotals(bounds).first().expense).isEqualTo(100.0)
+        assertThat(repository.observeCountedInRange(bounds).first().map { it.id }).containsExactly("REAL000001")
     }
 
     private fun sampleTx(

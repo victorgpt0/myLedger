@@ -68,6 +68,39 @@ class BalanceChainResolverTest {
         assertThat(ordered.map { it.id }).containsExactly("B", "A", "NOBAL").inOrder()
     }
 
+    @Test
+    fun findGaps_reportsMissingOutflow() {
+        val older = tx("A", 100.0, Direction.OUT, after = 900.0, ts = 500L)
+        val newer = tx("B", 50.0, Direction.OUT, after = 800.0, ts = 1_000L)
+
+        val gaps = BalanceChainResolver.findGaps(listOf(newer, older))
+
+        assertThat(gaps).hasSize(1)
+        assertThat(gaps.first().betweenIds).isEqualTo("A" to "B")
+        assertThat(gaps.first().amount).isEqualTo(50.0)
+        assertThat(gaps.first().direction).isEqualTo(Direction.OUT)
+    }
+
+    @Test
+    fun findGaps_reportsMissingInflow() {
+        val older = tx("A", 100.0, Direction.OUT, after = 900.0, ts = 500L)
+        val newer = tx("B", 50.0, Direction.IN, after = 1_000.0, ts = 1_000L)
+
+        val gaps = BalanceChainResolver.findGaps(listOf(newer, older))
+
+        assertThat(gaps).hasSize(1)
+        assertThat(gaps.first().amount).isEqualTo(50.0)
+        assertThat(gaps.first().direction).isEqualTo(Direction.IN)
+    }
+
+    @Test
+    fun findGaps_ignoresContinuousChain() {
+        val older = tx("A", 100.0, Direction.OUT, after = 900.0, ts = 500L)
+        val newer = tx("B", 50.0, Direction.OUT, after = 850.0, ts = 1_000L)
+
+        assertThat(BalanceChainResolver.findGaps(listOf(newer, older))).isEmpty()
+    }
+
     private fun tx(id: String, amount: Double, direction: Direction, after: Double?, fee: Double? = null, ts: Long = 1_000L) =
         Transaction(
             id = id,

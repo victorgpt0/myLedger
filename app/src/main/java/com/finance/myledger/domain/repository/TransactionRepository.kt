@@ -18,11 +18,23 @@ import kotlinx.coroutines.flow.Flow
 interface TransactionRepository {
     suspend fun insert(transaction: Transaction)
 
+    /** Used when the user labels a needs-review message or corrects an existing transaction. */
+    suspend fun update(transaction: Transaction)
+
     fun observeAll(): Flow<List<Transaction>>
 
     fun observeRecent(limit: Int): Flow<List<Transaction>>
 
     fun observeInRange(bounds: DateRangeBounds): Flow<List<Transaction>>
+
+    /** Generic M-PESA captures the user has not labelled yet. */
+    fun observeNeedsReview(): Flow<List<Transaction>>
+
+    /**
+     * Drop unlabelled generic captures before a full re-import. Labelled rows are kept, and any
+     * still-unknown message is recreated from the inbox by the parser's generic capture.
+     */
+    suspend fun deleteNeedsReview()
 
     /**
      * Like [observeInRange] but only rows that count towards totals: reversals and the

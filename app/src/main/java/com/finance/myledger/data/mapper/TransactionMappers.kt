@@ -23,7 +23,8 @@ fun TransactionEntity.toDomain(): Transaction = Transaction(
     feeAmount = feeAmount,
     timestamp = timestamp,
     rawMessage = rawMessage,
-    reversesId = reversesId
+    reversesId = reversesId,
+    needsReview = needsReview
 )
 
 fun Transaction.toEntity(): TransactionEntity = TransactionEntity(
@@ -39,5 +40,6 @@ fun Transaction.toEntity(): TransactionEntity = TransactionEntity(
     feeAmount = feeAmount,
     timestamp = timestamp,
     rawMessage = rawMessage,
-    reversesId = reversesId
+    reversesId = reversesId,
+    needsReview = needsReview
 )

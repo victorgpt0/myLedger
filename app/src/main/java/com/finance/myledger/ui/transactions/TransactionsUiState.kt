@@ -14,7 +14,8 @@ sealed class TransactionsUiState {
 
     data class Success(
         val groups: List<TransactionDayGroup>,
-        val isSyncing: Boolean = false
+        val isSyncing: Boolean = false,
+        val needsReviewCount: Int = 0
         // Future: val filterQuery: String = "", val selectedCategory: Category? = null
     ) : TransactionsUiState()
 }

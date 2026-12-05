@@ -46,3 +46,38 @@ enum class ComparisonBasis {
     SAME_POINT_LAST_YEAR,
     PREVIOUS_EQUAL_PERIOD
 }
+
+/** Where money coming into the wallet originates. Savings and loans share the UI bucket. */
+enum class IncomeSource {
+    PEOPLE,
+    BUSINESS,
+    BANK,
+    CASH,
+    SAVINGS,
+    LOANS,
+    DIVIDENDS,
+    OTHER
+}
+
+/** Total inbound money attributed to one [IncomeSource]. */
+data class SourceTotal(
+    val source: IncomeSource,
+    val total: Double,
+    val transactionCount: Int
+)
+
+/** Money moving both ways with one normalised counterparty. */
+data class TwoWayContact(
+    val counterparty: String,
+    val moneyIn: Double,
+    val moneyOut: Double
+) {
+    val net: Double get() = moneyIn - moneyOut
+}
+
+/** Inbound total for one calendar month and source; [yearMonth] is `yyyy-MM` in device time. */
+data class MonthlySourceTotal(
+    val yearMonth: String,
+    val source: IncomeSource,
+    val total: Double
+)

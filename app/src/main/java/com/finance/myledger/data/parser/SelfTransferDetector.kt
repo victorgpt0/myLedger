@@ -21,7 +21,8 @@ object SelfTransferDetector {
         "KCB M-PESA",
         "KCB MPESA",
         "HUSTLER FUND",
-        "FULIZA"
+        "FULIZA",
+        "BUSINESS ACCOUNT"
     )
 
     // Whole-word matches only: a plain substring test made payees like "KAMALI" or "MALINDI SHOP"

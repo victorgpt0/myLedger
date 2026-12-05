@@ -43,7 +43,7 @@ Choose the exception **"SMS-based money management"** (READ_SMS, RECEIVE_SMS). G
 
 - **Core functionality:** "myLedger is a personal budgeting app. It reads M-PESA transaction confirmation SMS to automatically record the user's balance, payments, income and transaction fees, and shows spending analytics. Without SMS access the app has no data and cannot function."
 - **Why there is no alternative:** "M-PESA does not provide an API that gives a user's own transaction history to third-party apps automatically. The confirmation SMS is the only real-time, on-device record of each transaction."
-- **Data handling:** "Only messages from the M-PESA sender ID are queried (`content://sms/inbox` filtered by sender). Live messages from other senders are discarded on receipt. All data is stored on the device only. There is no network transmission of SMS data, and cloud backup and device transfer are disabled."
+- **Data handling:** "Only messages from the M-PESA sender ID are queried (`content://sms/inbox` filtered by sender). Live messages from other senders are discarded on receipt. Unrecognised M-PESA shapes are stored locally as 'needs review' and excluded from analytics until the user labels them; labels and learned rules stay on the device. There is no network transmission of SMS data, and cloud backup and device transfer are disabled."
 - Attach a short screen recording of the disclosure screen, the system prompt and the resulting dashboard. The form may not require it, but it helps the review.
 
 The store description must make SMS-based tracking prominent. The policy requires the core functionality to be "prominently documented and promoted in the app's description".

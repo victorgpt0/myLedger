@@ -7,9 +7,12 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.finance.myledger.data.sms.SmsBackfillWorker
+import com.finance.myledger.domain.balance.BalanceGap
 import com.finance.myledger.domain.settings.PrivacySettings
 import com.finance.myledger.domain.sms.SmsPermissionChecker
 import com.finance.myledger.domain.usecase.CheckParserUpgradeUseCase
+import com.finance.myledger.domain.usecase.ObserveBalanceGapsUseCase
+import com.finance.myledger.domain.usecase.ObserveNeedsReviewUseCase
 import com.finance.myledger.domain.usecase.ObserveDashboardSummaryUseCase
 import com.finance.myledger.domain.usecase.SyncTransactionsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -32,7 +35,9 @@ class DashboardViewModel @Inject constructor(
     private val permissionChecker: SmsPermissionChecker,
     private val workManager: WorkManager,
     private val privacySettings: PrivacySettings,
-    private val checkParserUpgrade: CheckParserUpgradeUseCase
+    private val checkParserUpgrade: CheckParserUpgradeUseCase,
+    private val observeBalanceGaps: ObserveBalanceGapsUseCase,
+    private val observeNeedsReview: ObserveNeedsReviewUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<DashboardUiState>(DashboardUiState.Loading)
@@ -74,6 +79,10 @@ class DashboardViewModel @Inject constructor(
         )
     }
 
+    fun dismissGap(gap: BalanceGap) {
+        viewModelScope.launch { observeBalanceGaps.dismiss(gap) }
+    }
+
     fun toggleBalanceHidden() {
         val current = (_uiState.value as? DashboardUiState.Success)?.balanceHidden ?: return
         viewModelScope.launch { privacySettings.setHideBalance(!current) }
@@ -110,8 +119,11 @@ class DashboardViewModel @Inject constructor(
                 observeDashboardSummary(),
                 workManager.getWorkInfosForUniqueWorkFlow(SmsBackfillWorker.WORK_NAME),
                 isSyncing,
-                privacySettings.hideBalance
-            ) { summary, workInfos, syncing, balanceHidden ->
+                // combine() takes at most five flows; the hint-related ones are bundled here.
+                combine(privacySettings.hideBalance, observeBalanceGaps(), observeNeedsReview()) { hidden, gaps, review ->
+                    Triple(hidden, gaps, review.size)
+                }
+            ) { summary, workInfos, syncing, (balanceHidden, gaps, needsReviewCount) ->
                 val runningInfo = workInfos.firstOrNull {
                     it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED
                 }
@@ -141,7 +153,9 @@ class DashboardViewModel @Inject constructor(
                         isBackfilling = isBackfilling,
                         backfillProgress = progress,
                         isSyncing = syncing,
-                        balanceHidden = balanceHidden
+                        balanceHidden = balanceHidden,
+                        balanceGaps = gaps,
+                        needsReviewCount = needsReviewCount
                     )
                 }
             }.collect { state ->

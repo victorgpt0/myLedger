@@ -25,6 +25,8 @@ App icon (adaptive foreground/background, outline-only themed layer, legacy mipm
 
 Unit tests use JUnit4 + Truth + kotlinx-coroutines-test. Repository tests run on Robolectric with an in-memory Room DB (`unitTests.isIncludeAndroidResources = true` is required for this). `app/src/test/resources/robolectric.properties` pins `sdk=35` because Robolectric 4.14.x can't run the app's targetSdk 36.
 
+**This repo is public: test fixtures and code comments must use fictional names, numbers and places** — paste real SMS only after replacing names, phone numbers, account numbers and agent locations.
+
 M-PESA body timestamps have minute precision, so same-minute transactions tie. The repository resolves ties via the balance chain in `domain/balance/BalanceChainResolver` — both the latest balance and the ordering of transaction lists (DAO sorts `timestamp DESC, rowid DESC`; the resolver reorders tied runs). Don't rely on `ORDER BY timestamp` alone.
 
 ## Architecture
@@ -46,7 +48,9 @@ All three entry points funnel into `ParseAndStoreSmsUseCase` → `ParserRegistry
 
 `DashboardViewModel` auto-starts the full backfill once per process when SMS access is granted and the DB is empty (first run, or after a destructive migration left the sync cursor ahead of the data).
 
-Unmatched messages are silently dropped. Dedupe relies on the transaction `id` being the provider's reference code (e.g. M-PESA receipt) as Room primary key with `OnConflictStrategy.IGNORE`, so re-scanning is safe.
+**Unrecognised M-PESA messages are kept for review, not dropped.** If no pattern matches a message from a known sender, `MpesaParser` does a generic capture (code, amount, M-PESA balance, date) and stores it with `needsReview = true`: shown in lists, in the balance chain, but excluded from every total (`COUNTED` includes `needsReview = 0`) until the user labels it. The generic capture is deliberately strict: a code must be 10 uppercase chars with both letters and digits; only the M-PESA balance line may set `balanceAfter` (other wallets' balances would corrupt the chain); only a date written with a time counts, and never one after the SMS arrived (a Fuliza "due on" date was being used). Informational messages (balance enquiries, mini statements) have explicit ignore patterns so they're never captured. Non-M-PESA ledgers (Pochi la Biashara "business balance") must keep `balanceAfter = null`.
+
+Dedupe relies on the transaction `id` being the provider's reference code (e.g. M-PESA receipt) as Room primary key with `OnConflictStrategy.IGNORE`, so re-scanning is safe.
 
 ### Parsers and classification
 
@@ -56,10 +60,16 @@ Unmatched messages are silently dropped. Dedupe relies on the transaction `id` b
 - Counterparty strings are stored as written; group/display them through `domain/classifier/CounterpartyName` (strips masked/full phone numbers, "for account …", leading years, extra spaces) — never `GROUP BY counterparty` in SQL.
 - `SelfTransferDetector` reclassifies known wallet counterparties (M-Shwari, KCB M-PESA, Fuliza, Hustler Fund, etc.) as `TransactionType.TRANSFER`.
 - `CategoryClassifier` (domain) is a keyword heuristic mapping counterparty/body to `Category`.
+- `IncomeSourceClassifier` decides where inflows come from using the transaction kind and the **counterparty only**. Never keyword-search the SMS body: M-PESA marketing footers ("…with ZIIDI", "…business funds through Pochi") misclassified ordinary payments. The one body signal allowed is structural ("New business balance" = Pochi takings).
+
+### Teaching (local rules, no ML)
+
+- `domain/rules`: `TransactionRuleStore` (Room-backed `RoomTransactionRuleStore`, table `user_rules`) holds message-shape templates (`MessageTemplate`), own-account keys and per-payee category overrides. The parser consults `rules.snapshot` synchronously; the store refreshes its snapshot on every write, so `ParseAndStoreSmsUseCase` only calls `ensureLoaded()` (not a DB read per SMS).
+- `TeachFromReviewUseCase` applies a label from the review queue **or** a correction from the transactions list. Party-wide effects only for a real, named counterparty (`RuleKeys.isIdentifiable`): never for the `RuleKeys.UNKNOWN_PARTY` placeholder, which would hit every unknown message. Labels are `domain/rules/TransactionLabel` (Income / Spending / Transfer / **Loan**); Loan is stored as `TRANSFER` + `TransactionKind.LOAN` (never income or spending; shown as Loans on the People tab). Transfer → own account + past rows for that account; Loan → lender rule (`RuleKind.LOAN_ACCOUNT`, parser marks its future rows as loans) + past rows; Spending → category override + past spending with that payee; Income → nothing party-wide (a category rule would leak into spending). `user_rules.transactionType` stores the label name. Templates are only learned for review-queue messages (`learnShape`). `affectedOthers()` previews the impact — the UI must show it before saving.
 
 ### Persistence and analytics
 
-- `AppDatabase` (version 4, `exportSchema = false`). Changing `TransactionEntity` means bumping the version **and** adding a migration in `data/local/Migrations.kt` (append it to `Migrations.ALL`, which `DatabaseModule` registers); `fallbackToDestructiveMigration()` only covers versions without one. `MigrationsTest` builds a real old-version DB and opens it with Room, which validates the schema — extend it for new migrations. Migrations that backfill from `rawMessage` must mirror the parser's pattern logic.
+- `AppDatabase` (version 5, `exportSchema = false`). Changing `TransactionEntity` means bumping the version **and** adding a migration in `data/local/Migrations.kt` (append it to `Migrations.ALL`, which `DatabaseModule` registers); `fallbackToDestructiveMigration()` only covers versions without one. `MigrationsTest` builds a real old-version DB and opens it with Room, which validates the schema — extend it for new migrations. Migrations that backfill from `rawMessage` must mirror the parser's pattern logic.
 - Enums are stored as strings via `Converters`; DAO SQL compares against enum names (e.g. `type != 'TRANSFER'`).
 - **Income/expense aggregates must exclude `TRANSFER`** so self-wallet movements aren't counted as spend/income; transfers have their own totals.
 - `TransactionKind` (send / paybill / till / withdrawal / airtime / received) is set by the parser per message shape and drives the fee breakdown; it's separate from `TransactionType` (income / expense / transfer).
@@ -68,4 +78,4 @@ Unmatched messages are silently dropped. Dedupe relies on the transaction `id` b
 
 ### UI
 
-Single `MainActivity` hosts `MyLedgerNavHost` and `ui/update/InAppUpdateController` (Play In-App Updates — the only update path Play allows; no-op for sideloaded/debug installs; mode chosen by pure `domain/update/UpdatePolicy`): bottom-nav destinations Dashboard, Time Analytics, Merchant Analytics; Transactions is pushed from the Dashboard (bottom bar hidden). Each screen follows `XScreen` / `XUiState` / `XViewModel` (`@HiltViewModel`) with screen-specific composables in a `components/` subfolder. UI refreshes reactively from Room Flows — sync actions don't need to push results to the UI manually. `SmsPermissionScreen` gates on READ_SMS/RECEIVE_SMS.
+Single `MainActivity` hosts `MyLedgerNavHost` and `ui/update/InAppUpdateController` (Play In-App Updates — the only update path Play allows; no-op for sideloaded/debug installs; mode chosen by pure `domain/update/UpdatePolicy`): bottom-nav destinations **Home** (dashboard), **Trends** (time analytics) and **People** (`ui/analytics/moneyin`: money in/out by counterparty — it replaced the old Merchants tab, don't re-add one); Transactions and Review (`ui/review`) push on top (bottom bar hidden). Labelling uses one shared `ui/common/LabelPicker` (choose → see impact → Save; nothing applies on a single tap) in both the review queue and the transactions-list edit sheet. User-facing text never shows enum names: use `ui/common/Labels.kt` (`Category.label()`, `TransactionType.label()`, `IncomeSource.label()/color()`, `countLabel`). Dismissible hints persist via `HintSettings`; balance-gap hints only cover the last 90 days. Each screen follows `XScreen` / `XUiState` / `XViewModel` (`@HiltViewModel`) with screen-specific composables in a `components/` subfolder. UI refreshes reactively from Room Flows — sync actions don't need to push results to the UI manually. `SmsPermissionScreen` gates on READ_SMS/RECEIVE_SMS.

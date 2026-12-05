@@ -36,6 +36,10 @@ class TransactionRepositoryImpl @Inject constructor(
         dao.insert(transaction.toEntity())
     }
 
+    override suspend fun update(transaction: Transaction) {
+        dao.update(transaction.toEntity())
+    }
+
     override fun observeAll(): Flow<List<Transaction>> =
         dao.observeAll().map { it.toChainOrderedDomain() }
 
@@ -45,6 +49,11 @@ class TransactionRepositoryImpl @Inject constructor(
     override fun observeInRange(bounds: DateRangeBounds): Flow<List<Transaction>> =
         dao.observeInRange(bounds.startMillis, bounds.endMillis)
             .map { it.toChainOrderedDomain() }
+
+    override fun observeNeedsReview(): Flow<List<Transaction>> =
+        dao.observeNeedsReview().map { it.toChainOrderedDomain() }
+
+    override suspend fun deleteNeedsReview() = dao.deleteNeedsReview()
 
     override fun observeLatestBalance(): Flow<Double?> =
         dao.observeLatestBalanceCandidates().map { rows ->

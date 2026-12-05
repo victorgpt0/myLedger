@@ -1,5 +1,6 @@
 package com.finance.myledger.ui.dashboard
 
+import com.finance.myledger.domain.balance.BalanceGap
 import com.finance.myledger.domain.model.CategorySpend
 import com.finance.myledger.domain.model.Transaction
 
@@ -23,6 +24,9 @@ sealed class DashboardUiState {
         val backfillProgress: Float? = null,
         val isSyncing: Boolean = false,
         /** User chose to obscure the balance (persisted); the card shows a pixelated placeholder. */
-        val balanceHidden: Boolean = false
+        val balanceHidden: Boolean = false,
+        val balanceGaps: List<BalanceGap> = emptyList(),
+        /** Unrecognised M-PESA messages waiting for a label (left out of totals until then). */
+        val needsReviewCount: Int = 0
     ) : DashboardUiState()
 }

@@ -28,6 +28,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.finance.myledger.ui.dashboard.components.BalanceCard
+import com.finance.myledger.ui.dashboard.components.BalanceGapsCard
+import com.finance.myledger.ui.dashboard.components.ReviewBanner
 import com.finance.myledger.ui.dashboard.components.MonthlySpendChart
 import com.finance.myledger.ui.dashboard.components.RecentActivityCard
 import com.finance.myledger.ui.dashboard.components.formatKes
@@ -41,6 +43,7 @@ import com.finance.myledger.ui.permission.SmsPermissionScreen
 @Composable
 fun DashboardScreen(
     onSeeAllTransactions: () -> Unit,
+    onReviewMessages: () -> Unit,
     viewModel: DashboardViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -123,16 +126,7 @@ fun DashboardScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
-                        RecentActivityCard(
-                            transactions = state.recentTransactions,
-                            onSeeAll = onSeeAllTransactions
-                        )
-
-                        MonthlySpendChart(
-                            monthlyTotal = state.monthlySpendTotal,
-                            categorySpend = state.categorySpend
-                        )
-
+                        // Shown near the top: on first run the import is the main thing happening.
                         if (state.isBackfilling) {
                             Column {
                                 Text(
@@ -149,7 +143,29 @@ fun DashboardScreen(
                                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                                 }
                             }
-                        } else {
+                        }
+
+                        ReviewBanner(count = state.needsReviewCount, onReview = onReviewMessages)
+
+                        BalanceGapsCard(
+                            gaps = state.balanceGaps,
+                            canReview = state.needsReviewCount > 0,
+                            onReview = onReviewMessages,
+                            onDismiss = viewModel::dismissGap
+                        )
+
+                        RecentActivityCard(
+                            transactions = state.recentTransactions,
+                            onSeeAll = onSeeAllTransactions
+                        )
+
+                        MonthlySpendChart(
+                            monthlyTotal = state.monthlySpendTotal,
+                            categorySpend = state.categorySpend
+                        )
+
+                        // Rarely needed, so it stays at the bottom.
+                        if (!state.isBackfilling) {
                             Button(
                                 onClick = { viewModel.startBackfill() },
                                 modifier = Modifier.fillMaxWidth()

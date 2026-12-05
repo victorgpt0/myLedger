@@ -20,14 +20,15 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.finance.myledger.ui.analytics.merchant.MerchantAnalyticsScreen
+import com.finance.myledger.ui.analytics.moneyin.MoneyInScreen
 import com.finance.myledger.ui.analytics.time.TimeAnalyticsScreen
 import com.finance.myledger.ui.dashboard.DashboardScreen
+import com.finance.myledger.ui.review.ReviewScreen
 import com.finance.myledger.ui.transactions.TransactionsScreen
 import com.finance.myledger.ui.update.UpdateUiState
 
 /**
- * App navigation graph: 3 top-level destinations with bottom nav; transactions pushes on top.
+ * App navigation graph: top-level destinations with bottom nav; transactions/review push on top.
  * The root Scaffold also hosts the "update ready — restart" snackbar for Play in-app updates.
  */
 @Composable
@@ -85,19 +86,24 @@ fun MyLedgerNavHost(
                 DashboardScreen(
                     onSeeAllTransactions = {
                         navController.navigate(Routes.TRANSACTIONS)
-                    }
+                    },
+                    onReviewMessages = { navController.navigate(Routes.REVIEW) }
                 )
             }
             composable(Routes.TIME_ANALYTICS) {
                 TimeAnalyticsScreen()
             }
-            composable(Routes.MERCHANT_ANALYTICS) {
-                MerchantAnalyticsScreen()
+            composable(Routes.PEOPLE) {
+                MoneyInScreen()
             }
             composable(Routes.TRANSACTIONS) {
                 TransactionsScreen(
-                    onBack = { navController.popBackStack() }
+                    onBack = { navController.popBackStack() },
+                    onReview = { navController.navigate(Routes.REVIEW) }
                 )
+            }
+            composable(Routes.REVIEW) {
+                ReviewScreen(onBack = { navController.popBackStack() })
             }
         }
     }

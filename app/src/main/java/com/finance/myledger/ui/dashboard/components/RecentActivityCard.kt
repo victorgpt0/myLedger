@@ -19,8 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.finance.myledger.domain.classifier.CounterpartyName
 import com.finance.myledger.domain.model.Direction
 import com.finance.myledger.domain.model.Transaction
+import com.finance.myledger.domain.model.TransactionKind
 import com.finance.myledger.domain.model.TransactionType
 import com.finance.myledger.ui.theme.ExpenseRed
 import com.finance.myledger.ui.theme.IncomeGreen
@@ -103,7 +105,8 @@ fun TransactionRow(
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
             Text(
-                text = transaction.counterparty,
+                // Cleaned name: no masked phone numbers, paybill accounts or doubled spaces.
+                text = CounterpartyName.display(transaction.counterparty),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
@@ -111,7 +114,11 @@ fun TransactionRow(
             )
             val subtitle = buildString {
                 append(formatTime(transaction.timestamp))
-                if (transaction.type == TransactionType.TRANSFER) append(" · Transfer")
+                when {
+                    transaction.kind == TransactionKind.LOAN -> append(" · Loan")
+                    transaction.type == TransactionType.TRANSFER -> append(" · Transfer")
+                }
+                if (transaction.needsReview) append(" · Needs review")
                 transaction.feeAmount?.takeIf { it > 0 }?.let {
                     append(" · Fee ${formatKes(it)}")
                 }

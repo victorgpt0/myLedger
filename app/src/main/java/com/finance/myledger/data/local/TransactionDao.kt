@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -15,18 +16,29 @@ import kotlinx.coroutines.flow.Flow
  * (otherwise 00:00–02:59 EAT lands on the previous day).
  */
 /**
- * SQL condition for rows that count towards income/expense/fee totals: excludes reversal rows and
- * the transactions they reversed, which together net to nothing. Every aggregate query must
- * include it; transaction lists and the balance deliberately don't (they show what happened).
+ * SQL condition for rows that count towards income/expense/fee totals: excludes reversal rows,
+ * the transactions they reversed (together they net to nothing), and generic captures the user
+ * has not labelled yet. Every aggregate query must include it; transaction lists and the balance
+ * deliberately don't (they show what happened).
  */
 const val COUNTED =
-    "kind != 'REVERSAL' AND id NOT IN (SELECT reversesId FROM transactions WHERE reversesId IS NOT NULL)"
+    "needsReview = 0 AND kind != 'REVERSAL' " +
+        "AND id NOT IN (SELECT reversesId FROM transactions WHERE reversesId IS NOT NULL)"
 
 @Dao
 interface TransactionDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(entity: TransactionEntity): Long
+
+    @Update
+    suspend fun update(entity: TransactionEntity)
+
+    @Query("SELECT * FROM transactions WHERE needsReview = 1 ORDER BY timestamp DESC, rowid DESC")
+    fun observeNeedsReview(): Flow<List<TransactionEntity>>
+
+    @Query("DELETE FROM transactions WHERE needsReview = 1")
+    suspend fun deleteNeedsReview()
 
     @Query("SELECT * FROM transactions ORDER BY timestamp DESC, rowid DESC")
     fun observeAll(): Flow<List<TransactionEntity>>

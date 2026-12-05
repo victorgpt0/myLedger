@@ -14,9 +14,9 @@ import javax.inject.Inject
 import kotlin.math.abs
 
 /**
- * Heuristic recurring-expense detector — NOT a guarantee.
+ * Heuristic recurring-payment detector — NOT a guarantee.
  *
- * Groups EXPENSE transactions by counterparty and flags ones that appear in at least
+ * Groups transactions of [type] by counterparty and flags ones that appear in at least
  * [minMonthsSeen] of the last [lookbackMonths] calendar months with amounts within
  * ±[amountTolerance] of that counterparty's mean. No ML — plain grouping + interval math
  * so this stays unit-testable. Easy to tighten/loosen thresholds later.
@@ -28,11 +28,12 @@ class DetectRecurringExpensesUseCase @Inject constructor(
         range: DateRange = DateRange.Last6Months,
         lookbackMonths: Int = 4,
         minMonthsSeen: Int = 3,
-        amountTolerance: Double = 0.10
+        amountTolerance: Double = 0.10,
+        type: TransactionType = TransactionType.EXPENSE
     ): Flow<List<RecurringExpense>> {
         val bounds = range.toBounds()
         return repository.observeCountedInRange(bounds).map { transactions ->
-            detect(transactions, lookbackMonths, minMonthsSeen, amountTolerance)
+            detect(transactions, lookbackMonths, minMonthsSeen, amountTolerance, type)
         }
     }
 
@@ -41,13 +42,14 @@ class DetectRecurringExpensesUseCase @Inject constructor(
         transactions: List<Transaction>,
         lookbackMonths: Int = 4,
         minMonthsSeen: Int = 3,
-        amountTolerance: Double = 0.10
+        amountTolerance: Double = 0.10,
+        type: TransactionType = TransactionType.EXPENSE
     ): List<RecurringExpense> {
-        val expenses = transactions.filter { it.type == TransactionType.EXPENSE }
-        if (expenses.isEmpty()) return emptyList()
+        val matching = transactions.filter { it.type == type }
+        if (matching.isEmpty()) return emptyList()
 
         val monthKeys = lastNMonthKeys(lookbackMonths)
-        val byCounterparty = expenses.groupBy { CounterpartyName.key(it.counterparty) }
+        val byCounterparty = matching.groupBy { CounterpartyName.key(it.counterparty) }
 
         return byCounterparty.mapNotNull { (_, txs) ->
             val byMonth = txs.groupBy { yearMonthKey(it.timestamp) }

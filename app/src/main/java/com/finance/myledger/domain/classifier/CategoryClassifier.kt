@@ -28,7 +28,7 @@ object CategoryClassifier {
     )
     private val UTILITIES = listOf(
         "kplc", "kenya power", "nairobi water", "nwscl", "dstv", "gotv",
-        "zuku", "startimes", "nhif", "kra", "paybill"
+        "zuku", "startimes", "nhif", "kra", "paybill", "ratiba", "insurance", "assurance"
     )
     private val TRANSPORT = listOf(
         "uber", "bolt", "little", "matatu", "sgr", "kenya airways", "jambojet"

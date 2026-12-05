@@ -103,7 +103,9 @@ fun SmsPermissionScreen(
             icon = Icons.Outlined.Sms,
             title = "Only M-PESA messages",
             body = "The app reads messages sent by M-PESA, now and as new ones arrive, to record " +
-                "your balance, payments, income and fees. Personal messages are skipped and never read into the app."
+                "your balance, payments, income and fees. Unrecognised M-PESA shapes are kept on this " +
+                "phone for you to label; they do not count towards totals until then. Personal " +
+                "messages from other senders are skipped and never read into the app."
         )
         DisclosurePoint(
             icon = Icons.Outlined.Lock,

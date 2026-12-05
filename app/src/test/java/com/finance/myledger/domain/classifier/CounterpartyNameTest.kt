@@ -25,6 +25,13 @@ class CounterpartyNameTest {
     }
 
     @Test
+    fun stripsLeadingAgentOrTillNumber() {
+        assertThat(CounterpartyName.display("123456 - CORNER SHOP AGENT")).isEqualTo("CORNER SHOP AGENT")
+        assertThat(CounterpartyName.display("2003643 - Rossnet ltd Testimony Enterprises Agg"))
+            .isEqualTo("Rossnet ltd Testimony Enterprises Agg")
+    }
+
+    @Test
     fun keyIgnoresCase() {
         assertThat(CounterpartyName.key("Jane  Wanjiku 0700***123")).isEqualTo(CounterpartyName.key("JANE WANJIKU"))
     }

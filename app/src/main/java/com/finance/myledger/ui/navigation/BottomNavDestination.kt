@@ -3,7 +3,7 @@ package com.finance.myledger.ui.navigation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Analytics
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Storefront
+import androidx.compose.material.icons.outlined.People
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /**
@@ -22,24 +22,26 @@ sealed class BottomNavDestination(
 
     data object TimeAnalytics : BottomNavDestination(
         route = Routes.TIME_ANALYTICS,
-        label = "Time",
+        label = "Trends",
         icon = Icons.Outlined.Analytics
     )
 
-    data object MerchantAnalytics : BottomNavDestination(
-        route = Routes.MERCHANT_ANALYTICS,
-        label = "Merchants",
-        icon = Icons.Outlined.Storefront
+    /** People & places: money in and money out by who it's with (replaces the Merchants tab). */
+    data object People : BottomNavDestination(
+        route = Routes.PEOPLE,
+        label = "People",
+        icon = Icons.Outlined.People
     )
 
     companion object {
-        val items = listOf(Dashboard, TimeAnalytics, MerchantAnalytics)
+        val items = listOf(Dashboard, TimeAnalytics, People)
     }
 }
 
 object Routes {
     const val DASHBOARD = "dashboard"
     const val TIME_ANALYTICS = "time_analytics"
-    const val MERCHANT_ANALYTICS = "merchant_analytics"
+    const val PEOPLE = "people"
     const val TRANSACTIONS = "transactions"
+    const val REVIEW = "review"
 }
