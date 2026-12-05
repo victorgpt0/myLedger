@@ -41,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import com.finance.myledger.ui.common.PRIVACY_POLICY_URL
@@ -88,10 +87,9 @@ fun SmsPermissionScreen(
     ) {
         Text(
             text = "Track spending from your M-PESA messages",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.SemiBold
+            style = MaterialTheme.typography.headlineLarge
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = "myLedger needs permission to read SMS. Here is exactly how it's used:",
             style = MaterialTheme.typography.bodyLarge,
@@ -130,7 +128,8 @@ fun SmsPermissionScreen(
             Spacer(modifier = Modifier.height(12.dp))
             OutlinedButton(
                 onClick = { context.openAppSettings() },
-                modifier = Modifier.fillMaxWidth()
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier.fillMaxWidth().height(48.dp)
             ) {
                 Icon(Icons.Outlined.Settings, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
@@ -140,7 +139,8 @@ fun SmsPermissionScreen(
         }
         Button(
             onClick = { launcher.launch(SMS_PERMISSIONS) },
-            modifier = Modifier.fillMaxWidth()
+            shape = MaterialTheme.shapes.small,
+            modifier = Modifier.fillMaxWidth().height(48.dp)
         ) {
             Text("Allow SMS access")
         }
@@ -162,12 +162,12 @@ private fun DisclosurePoint(icon: ImageVector, title: String, body: String) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(24.dp)
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp).padding(top = 2.dp)
         )
         Spacer(modifier = Modifier.width(16.dp))
         Column {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(title, style = MaterialTheme.typography.titleMedium)
             Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

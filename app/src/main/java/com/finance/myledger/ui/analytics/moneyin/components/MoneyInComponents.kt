@@ -1,24 +1,19 @@
 package com.finance.myledger.ui.analytics.moneyin.components
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,28 +26,32 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.finance.myledger.domain.model.CounterpartySpend
 import com.finance.myledger.domain.model.IncomeSource
 import com.finance.myledger.domain.model.MonthlySourceTotal
 import com.finance.myledger.domain.model.RecurringExpense
 import com.finance.myledger.domain.model.SourceTotal
 import com.finance.myledger.domain.model.TwoWayContact
+import com.finance.myledger.ui.common.Dot
+import com.finance.myledger.ui.common.DoubleRule
+import com.finance.myledger.ui.common.LedgerCard
+import com.finance.myledger.ui.common.SectionHeader
+import com.finance.myledger.ui.common.ShareBar
 import com.finance.myledger.ui.common.color
 import com.finance.myledger.ui.common.countLabel
 import com.finance.myledger.ui.common.formatCompact
 import com.finance.myledger.ui.common.isIncome
 import com.finance.myledger.ui.common.label
+import com.finance.myledger.ui.common.rememberChartLabelPaint
 import com.finance.myledger.ui.dashboard.components.formatKes
-import com.finance.myledger.ui.theme.ExpenseRed
-import com.finance.myledger.ui.theme.IncomeGreen
+import com.finance.myledger.ui.theme.LedgerTheme
+import com.finance.myledger.ui.theme.MetaStyle
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -67,80 +66,56 @@ private fun SectionCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    Card(modifier = modifier.fillMaxWidth(), elevation = CardDefaults.cardElevation(1.dp)) {
-        Column(Modifier.padding(16.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            if (subtitle != null) {
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Spacer(Modifier.height(12.dp))
-            content()
-        }
+    LedgerCard(modifier = modifier) {
+        SectionHeader(title, subtitle)
+        Spacer(Modifier.height(16.dp))
+        content()
     }
 }
 
+/** A headline total set on the page with the double rule under it, like the Home balance. */
 @Composable
-private fun Dot(color: Color, size: Int = 10) {
-    Box(Modifier.size(size.dp).background(color, CircleShape))
+private fun HeadlineTotal(label: String, amount: Double, note: String?, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.width(IntrinsicSize.Max)) {
+            Text(formatKes(amount), style = MaterialTheme.typography.displaySmall)
+            Spacer(Modifier.height(8.dp))
+            DoubleRule(Modifier.fillMaxWidth())
+        }
+        if (note != null) {
+            Text(
+                note,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 12.dp)
+            )
+        }
+    }
 }
 
 /** Headline for Money out. */
 @Composable
 fun SpendingSummaryCard(expenseTotal: Double, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-    ) {
-        Column(Modifier.padding(20.dp)) {
-            Text(
-                "You spent",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-            )
-            Text(
-                formatKes(expenseTotal),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-            Text(
-                "Money moved to your own accounts isn't counted.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-            )
-        }
-    }
+    HeadlineTotal(
+        label = "You spent",
+        amount = expenseTotal,
+        note = "Money moved to your own accounts isn't counted",
+        modifier = modifier
+    )
 }
 
 /** Headline for Money in: what was earned, and what came in that isn't earnings. */
 @Composable
 fun IncomeSummaryCard(incomeTotal: Double, notIncomeTotal: Double, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-    ) {
-        Column(Modifier.padding(20.dp)) {
-            Text(
-                "You received",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-            )
-            Text(
-                formatKes(incomeTotal),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-            if (notIncomeTotal > 0) {
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "Plus ${formatKes(notIncomeTotal)} from your savings and loans, which isn't counted as income.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                )
-            }
-        }
-    }
+    HeadlineTotal(
+        label = "You received",
+        amount = incomeTotal,
+        note = if (notIncomeTotal > 0) {
+            "Plus ${formatKes(notIncomeTotal)} from your savings and loans, which isn't counted as income"
+        } else null,
+        modifier = modifier
+    )
 }
 
 /**
@@ -163,38 +138,40 @@ fun IncomeByMonthChart(rows: List<MonthlySourceTotal>, modifier: Modifier = Modi
         val maxTotal = totals.max().coerceAtLeast(1.0)
         var selected by remember(months) { mutableIntStateOf(months.lastIndex) }
 
-        val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
         val highlight = MaterialTheme.colorScheme.surfaceVariant
+        val gridColor = LedgerTheme.colors.hairline
+        val density = LocalDensity.current
+        val paint = rememberChartLabelPaint(textSizePx = with(density) { 11.sp.toPx() })
+        val selectedPaint = rememberChartLabelPaint(
+            color = MaterialTheme.colorScheme.onSurface,
+            textSizePx = with(density) { 11.sp.toPx() }
+        )
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(170.dp)
+                .height(180.dp)
                 .pointerInput(months) {
                     detectTapGestures { offset ->
                         selected = (offset.x / (size.width.toFloat() / months.size)).toInt().coerceIn(0, months.lastIndex)
                     }
                 }
         ) {
-            val labelH = 20.dp.toPx()
-            val topPad = 16.dp.toPx()
+            val labelH = 24.dp.toPx()
+            val topPad = 20.dp.toPx()
             val chartH = size.height - labelH - topPad
             val baseline = topPad + chartH
             val groupW = size.width / months.size
-            val barW = (groupW * 0.5f).coerceAtMost(28.dp.toPx())
-            val paint = android.graphics.Paint().apply {
-                color = labelColor.toArgb()
-                textSize = 10.dp.toPx()
-                textAlign = android.graphics.Paint.Align.CENTER
-                isAntiAlias = true
-            }
+            val barW = (groupW * 0.45f).coerceAtMost(24.dp.toPx())
+            drawLine(gridColor, Offset(0f, baseline), Offset(size.width, baseline), strokeWidth = 1.dp.toPx())
             months.forEachIndexed { i, month ->
                 val center = i * groupW + groupW / 2f
-                if (i == selected) {
+                val isSelected = i == selected
+                if (isSelected) {
                     drawRoundRect(
                         color = highlight,
                         topLeft = Offset(i * groupW + 2.dp.toPx(), topPad - 4.dp.toPx()),
                         size = Size(groupW - 4.dp.toPx(), chartH + 4.dp.toPx()),
-                        cornerRadius = CornerRadius(6.dp.toPx())
+                        cornerRadius = CornerRadius(8.dp.toPx())
                     )
                 }
                 var top = baseline
@@ -202,37 +179,45 @@ fun IncomeByMonthChart(rows: List<MonthlySourceTotal>, modifier: Modifier = Modi
                     val value = byMonth.getValue(month).filter { it.source == source }.sumOf { it.total }
                     if (value <= 0) return@forEach
                     val h = (value / maxTotal * chartH).toFloat()
-                    drawRect(source.color(), topLeft = Offset(center - barW / 2, top - h), size = Size(barW, h))
+                    // Unselected months step back so the selected one leads.
+                    val color = if (isSelected) source.color() else source.color().copy(alpha = 0.45f)
+                    drawRect(color, topLeft = Offset(center - barW / 2, top - h), size = Size(barW, h))
                     top -= h
                 }
-                paint.isFakeBoldText = i == selected
-                drawContext.canvas.nativeCanvas.drawText(shortMonth(month), center, size.height - 4.dp.toPx(), paint)
-                if (i == selected) {
-                    drawContext.canvas.nativeCanvas.drawText(formatCompact(totals[i]), center, top - 4.dp.toPx(), paint)
+                val canvas = drawContext.canvas.nativeCanvas
+                canvas.drawText(shortMonth(month), center, size.height - 6.dp.toPx(), if (isSelected) selectedPaint else paint)
+                if (isSelected) {
+                    canvas.drawText(formatCompact(totals[i]), center, top - 6.dp.toPx(), selectedPaint)
                 }
             }
         }
 
-        Spacer(Modifier.height(8.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Spacer(Modifier.height(12.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             sources.forEach { source ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Dot(source.color(), 8)
-                    Text(" ${source.label()}", style = MaterialTheme.typography.labelSmall)
+                    Dot(source.color())
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        source.label(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
 
         val month = months[selected.coerceIn(0, months.lastIndex)]
-        HorizontalDivider(Modifier.padding(vertical = 12.dp))
+        HorizontalDivider(Modifier.padding(vertical = 16.dp), color = LedgerTheme.colors.hairline)
         Row(Modifier.fillMaxWidth()) {
-            Text(longMonth(month), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-            Text(formatKes(totals[selected.coerceIn(0, months.lastIndex)]), style = MaterialTheme.typography.labelLarge)
+            Text(longMonth(month), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(formatKes(totals[selected.coerceIn(0, months.lastIndex)]), style = MaterialTheme.typography.titleSmall)
         }
         byMonth.getValue(month).sortedByDescending { it.total }.forEach { row ->
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Dot(row.source.color(), 8)
-                Text(" ${row.source.label()}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Dot(row.source.color())
+                Spacer(Modifier.width(8.dp))
+                Text(row.source.label(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 Text(formatKes(row.total), style = MaterialTheme.typography.bodyMedium)
             }
         }
@@ -250,18 +235,11 @@ fun SourceBreakdownCard(sources: List<SourceTotal>, modifier: Modifier = Modifie
         val (income, notIncome) = sources.partition { it.source.isIncome }
         SourceRows(income)
         if (notIncome.isNotEmpty()) {
-            Text(
+            SectionHeader(
                 "Not income",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 16.dp)
+                "Your own money coming back, or money you'll repay",
+                Modifier.padding(top = 20.dp, bottom = 4.dp)
             )
-            Text(
-                "Your own money coming back, or money you'll repay.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(4.dp))
             SourceRows(notIncome)
         }
     }
@@ -272,41 +250,35 @@ private fun SourceRows(rows: List<SourceTotal>) {
     val total = rows.sumOf { it.total }.coerceAtLeast(0.01)
     rows.sortedByDescending { it.total }.forEach { item ->
         val share = (item.total / total).toFloat()
-        Column(Modifier.padding(vertical = 6.dp)) {
+        Column(Modifier.padding(vertical = 8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Dot(item.source.color())
+                Spacer(Modifier.width(8.dp))
                 Text(
-                    "  ${item.source.label()}",
-                    style = MaterialTheme.typography.bodyLarge,
+                    item.source.label(),
+                    style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f)
                 )
-                Text(formatKes(item.total), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                Text(formatKes(item.total), style = MaterialTheme.typography.titleSmall)
             }
-            LinearProgressIndicator(
-                progress = { share },
-                color = item.source.color(),
-                strokeCap = StrokeCap.Round,
-                drawStopIndicator = {},
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
-            )
+            ShareBar(share, color = item.source.color(), modifier = Modifier.padding(top = 8.dp))
             Text(
                 "${percent(share)} · ${countLabel(item.transactionCount, "payment")}",
-                style = MaterialTheme.typography.labelSmall,
+                style = MetaStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 2.dp)
+                modifier = Modifier.padding(top = 4.dp)
             )
         }
     }
 }
 
-/** Ranked people/places with each one's share of the listed total. */
+/** Ranked people/places with each one's share of the listed total. The top one carries the accent. */
 @Composable
 fun RankedCounterpartiesCard(
     title: String,
     subtitle: String,
     items: List<CounterpartySpend>,
     emptyText: String,
-    barColor: Color,
     modifier: Modifier = Modifier
 ) {
     SectionCard(title, subtitle, modifier) {
@@ -315,31 +287,28 @@ fun RankedCounterpartiesCard(
             return@SectionCard
         }
         val max = items.maxOf { it.total }.coerceAtLeast(0.01)
-        items.forEach { item ->
-            Column(Modifier.padding(vertical = 6.dp)) {
+        items.forEachIndexed { index, item ->
+            Column(Modifier.padding(vertical = 8.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f).padding(end = 12.dp)) {
                         Text(
                             item.counterparty,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium,
+                            style = MaterialTheme.typography.titleSmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             countLabel(item.transactionCount, "payment"),
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MetaStyle,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Text(formatKes(item.total), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                    Text(formatKes(item.total), style = MaterialTheme.typography.titleSmall)
                 }
-                LinearProgressIndicator(
-                    progress = { (item.total / max).toFloat() },
-                    color = barColor,
-                    strokeCap = StrokeCap.Round,
-                    drawStopIndicator = {},
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+                ShareBar(
+                    fraction = (item.total / max).toFloat(),
+                    color = if (index == 0) MaterialTheme.colorScheme.primary else LedgerTheme.colors.chartNeutral,
+                    modifier = Modifier.padding(top = 8.dp)
                 )
             }
         }
@@ -361,25 +330,25 @@ fun RegularPaymentsCard(
             return@SectionCard
         }
         val dateFormat = SimpleDateFormat("d MMM", Locale.getDefault())
-        items.forEach { item ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        items.forEachIndexed { index, item ->
+            if (index > 0) HorizontalDivider(color = LedgerTheme.colors.hairline)
+            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).padding(end = 12.dp)) {
                     Text(
                         item.counterparty,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium,
+                        style = MaterialTheme.typography.titleSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        "In ${item.monthsSeen} of the last 4 months · last on ${dateFormat.format(Date(item.lastSeenMillis))}",
-                        style = MaterialTheme.typography.labelSmall,
+                        "${item.monthsSeen} of last 4 months · last ${dateFormat.format(Date(item.lastSeenMillis))}",
+                        style = MetaStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("~${formatKes(item.averageAmount)}", style = MaterialTheme.typography.bodyLarge)
-                    Text("a month", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("~${formatKes(item.averageAmount)}", style = MaterialTheme.typography.titleSmall)
+                    Text("a month", style = MetaStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -398,33 +367,32 @@ fun TwoWayContactsCard(contacts: List<TwoWayContact>, modifier: Modifier = Modif
             Text("No one in this range", style = MaterialTheme.typography.bodyMedium)
             return@SectionCard
         }
-        contacts.forEach { contact ->
+        contacts.forEachIndexed { index, contact ->
+            if (index > 0) HorizontalDivider(color = LedgerTheme.colors.hairline)
             val net = contact.net
-            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).padding(end = 12.dp)) {
                     Text(
                         contact.counterparty,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium,
+                        style = MaterialTheme.typography.titleSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         "Received ${formatKes(contact.moneyIn)} · sent ${formatKes(contact.moneyOut)}",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MetaStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         (if (net >= 0) "+" else "−") + formatKes(abs(net)),
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (net >= 0) IncomeGreen else ExpenseRed
+                        style = MaterialTheme.typography.titleSmall,
+                        color = if (net >= 0) LedgerTheme.colors.positive else MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         if (net >= 0) "net to you" else "net from you",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MetaStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

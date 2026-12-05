@@ -51,17 +51,18 @@ val IncomeSource.isIncome: Boolean
 
 /**
  * One fixed colour per source, shared by the monthly chart and the breakdown list so they read
- * together. Mid-tones chosen to stay legible on both light and dark surfaces.
+ * together. Inks rather than brights: low saturation, similar weight, legible on both themes.
+ * People (the most common source) takes the app accent's hue and leads.
  */
 fun IncomeSource.color(): Color = when (this) {
-    IncomeSource.PEOPLE -> Color(0xFF2F8F7A)
-    IncomeSource.BUSINESS -> Color(0xFF4A6FB5)
-    IncomeSource.BANK -> Color(0xFF8A63B8)
-    IncomeSource.CASH -> Color(0xFFC9932A)
-    IncomeSource.DIVIDENDS -> Color(0xFF4E9F3D)
-    IncomeSource.OTHER -> Color(0xFF85908B)
-    IncomeSource.SAVINGS -> Color(0xFF5B9BC8)
-    IncomeSource.LOANS -> Color(0xFFC8574F)
+    IncomeSource.PEOPLE -> Color(0xFF3F7F6B)
+    IncomeSource.BUSINESS -> Color(0xFF5B7199)
+    IncomeSource.BANK -> Color(0xFF7D6A93)
+    IncomeSource.CASH -> Color(0xFFB08A45)
+    IncomeSource.DIVIDENDS -> Color(0xFF6E8A4E)
+    IncomeSource.OTHER -> Color(0xFF8A8A8F)
+    IncomeSource.SAVINGS -> Color(0xFF6C8EA6)
+    IncomeSource.LOANS -> Color(0xFFA8645C)
 }
 
 /** "1 payment", "3 payments". */

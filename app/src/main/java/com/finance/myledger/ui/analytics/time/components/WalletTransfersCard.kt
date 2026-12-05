@@ -7,19 +7,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.finance.myledger.domain.model.PeriodTotals
 import com.finance.myledger.ui.dashboard.components.formatKes
-import com.finance.myledger.ui.theme.ExpenseRed
-import com.finance.myledger.ui.theme.IncomeGreen
+import com.finance.myledger.ui.common.LedgerCard
+import com.finance.myledger.ui.common.SectionHeader
+import com.finance.myledger.ui.theme.LedgerTheme
 import kotlin.math.abs
 
 /**
@@ -31,18 +29,10 @@ fun WalletTransfersCard(
     totals: PeriodTotals,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text("Savings & wallets", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "ZIIDI, M-Shwari and similar — not counted as spending or income",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(12.dp))
+    LedgerCard(modifier = modifier) {
+        Column {
+            SectionHeader("Savings & wallets", "ZIIDI, M-Shwari and similar, not counted as spending or income")
+            Spacer(modifier = Modifier.height(16.dp))
 
             if (totals.transferOut <= 0.0 && totals.transferIn <= 0.0) {
                 Text("No wallet transfers in this range", style = MaterialTheme.typography.bodyMedium)
@@ -51,19 +41,17 @@ fun WalletTransfersCard(
 
             Line("Moved into wallets", formatKes(totals.transferOut))
             Line("Taken back out", formatKes(totals.transferIn))
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = LedgerTheme.colors.hairline)
             val net = totals.netToWallets
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
                     text = if (net >= 0) "Net put away" else "Net drawn down",
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium
+                    style = MaterialTheme.typography.titleSmall
                 )
                 Text(
                     text = formatKes(abs(net)),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (net >= 0) IncomeGreen else ExpenseRed
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (net >= 0) LedgerTheme.colors.positive else LedgerTheme.colors.negative
                 )
             }
         }
@@ -75,7 +63,7 @@ private fun Line(label: String, value: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 2.dp),
+            .padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(label, style = MaterialTheme.typography.bodyMedium)

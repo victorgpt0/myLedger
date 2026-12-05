@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.MyLedger" parent="android:Theme.Material.Light.NoActionBar"/>
+    <!-- Window colours match the Compose page background, so there's no flash on launch. -->
+    <style name="Theme.MyLedger" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/page_background</item>
+    </style>
 </resources>

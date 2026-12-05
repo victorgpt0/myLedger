@@ -61,14 +61,15 @@ fun LabelPicker(
         (choice != TransactionLabel.EXPENSE || category == transaction.category)
 
     Column(modifier) {
-        Text("What is this?", style = MaterialTheme.typography.labelLarge)
-        Spacer(Modifier.height(6.dp))
+        Text("What is this?", style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(8.dp))
         // Chips rather than a segmented row: four choices don't fit one row on small phones.
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TransactionLabel.entries.forEach { option ->
                 FilterChip(
                     selected = choice == option,
                     onClick = { choice = option },
+                    shape = MaterialTheme.shapes.small,
                     label = { Text(option.chipText(), maxLines = 1) },
                     leadingIcon = if (choice == option) {
                         { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
@@ -79,12 +80,14 @@ fun LabelPicker(
 
         if (choice == TransactionLabel.EXPENSE) {
             Spacer(Modifier.height(12.dp))
-            Text("Category", style = MaterialTheme.typography.labelLarge)
+            Text("Category", style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(8.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Category.entries.forEach { option ->
                     FilterChip(
                         selected = category == option,
                         onClick = { category = option },
+                        shape = MaterialTheme.shapes.small,
                         label = { Text(option.label()) }
                     )
                 }
@@ -104,7 +107,8 @@ fun LabelPicker(
         Button(
             onClick = { choice?.let { onSave(it, category) } },
             enabled = choice != null && !unchanged,
-            modifier = Modifier.fillMaxWidth()
+            shape = MaterialTheme.shapes.small,
+            modifier = Modifier.fillMaxWidth().height(48.dp)
         ) {
             Text(saveLabel)
         }

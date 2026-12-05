@@ -110,7 +110,7 @@ fun ReviewScreen(
                 }
                 if (state.rules.isNotEmpty()) {
                     item {
-                        Column(Modifier.padding(top = 12.dp)) {
+                        Column(Modifier.padding(top = 20.dp)) {
                             Text("What the app has learned", style = MaterialTheme.typography.titleMedium)
                             Text(
                                 "Removing one stops it applying to new messages. Past transactions keep their labels.",
@@ -133,7 +133,7 @@ private fun AllCaughtUp(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(Icons.Outlined.TaskAlt, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Icon(Icons.Outlined.TaskAlt, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text("All caught up", style = MaterialTheme.typography.titleLarge)
         Text(
             "If M-PESA sends a message the app doesn't recognise, it will wait here for you to label it.",
@@ -150,7 +150,7 @@ private fun RuleRow(rule: RuleSummary, onDelete: (Long) -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(rule.display.ifBlank { "Saved rule" }, style = MaterialTheme.typography.bodyLarge)
+            Text(rule.display.ifBlank { "Saved rule" }, style = MaterialTheme.typography.titleSmall)
             Text(
                 text = when (rule.kind) {
                     RuleKind.TEMPLATE -> "Messages like this are " + when (rule.label) {
@@ -168,7 +168,11 @@ private fun RuleRow(rule: RuleSummary, onDelete: (Long) -> Unit) {
             )
         }
         IconButton(onClick = { onDelete(rule.id) }) {
-            Icon(Icons.Outlined.Delete, contentDescription = "Remove rule for ${rule.display}")
+            Icon(
+                Icons.Outlined.Delete,
+                contentDescription = "Remove rule for ${rule.display}",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

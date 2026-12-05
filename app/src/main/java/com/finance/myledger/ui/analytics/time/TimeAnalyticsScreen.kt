@@ -27,6 +27,7 @@ import com.finance.myledger.ui.analytics.time.components.PeriodSummaryCard
 import com.finance.myledger.ui.analytics.time.components.WalletTransfersCard
 import com.finance.myledger.ui.analytics.time.components.WeekdayAverageChart
 import com.finance.myledger.ui.common.DateRangeSelector
+import com.finance.myledger.ui.common.Spacing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -36,7 +37,7 @@ fun TimeAnalyticsScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Spending trends") }) }
+        topBar = { TopAppBar(title = { Text("Trends") }) }
     ) { padding ->
         when (val state = uiState) {
             TimeAnalyticsUiState.Loading -> {
@@ -55,36 +56,37 @@ fun TimeAnalyticsScreen(
                         .fillMaxSize()
                         .padding(padding)
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(Spacing.between)
                 ) {
                     DateRangeSelector(
                         selected = state.selectedRange,
-                        onSelected = viewModel::onRangeSelected
+                        onSelected = viewModel::onRangeSelected,
+                        modifier = Modifier.padding(top = 4.dp)
                     )
                     val analytics = state.analytics
                     PeriodSummaryCard(
                         analytics = analytics,
                         range = state.selectedRange,
-                        modifier = Modifier.padding(horizontal = 16.dp)
+                        modifier = Modifier.padding(horizontal = Spacing.page)
                     )
                     MonthlyTrendChart(
                         months = analytics.monthlyTrend,
-                        modifier = Modifier.padding(horizontal = 16.dp)
+                        modifier = Modifier.padding(horizontal = Spacing.page)
                     )
                     WeekdayAverageChart(
                         days = analytics.weekdayAverages,
-                        modifier = Modifier.padding(horizontal = 16.dp)
+                        modifier = Modifier.padding(horizontal = Spacing.page)
                     )
                     FeesBreakdownCard(
                         fees = analytics.feesByKind,
                         expenseTotal = analytics.current.expense,
-                        modifier = Modifier.padding(horizontal = 16.dp)
+                        modifier = Modifier.padding(horizontal = Spacing.page)
                     )
                     WalletTransfersCard(
                         totals = analytics.current,
-                        modifier = Modifier.padding(horizontal = 16.dp)
+                        modifier = Modifier.padding(horizontal = Spacing.page)
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(Spacing.page))
                 }
             }
         }

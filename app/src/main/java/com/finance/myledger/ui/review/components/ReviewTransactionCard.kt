@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -20,9 +17,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.finance.myledger.ui.common.LedgerCard
+import com.finance.myledger.ui.theme.MetaStyle
 import com.finance.myledger.domain.model.Category
 import com.finance.myledger.domain.model.Transaction
 import com.finance.myledger.domain.rules.RuleKeys
@@ -46,47 +45,43 @@ fun ReviewTransactionCard(
     val identifiable = RuleKeys.isIdentifiable(transaction.counterparty)
     val name = if (identifiable) RuleKeys.display(transaction.counterparty) else "Unknown sender"
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp).animateContentSize()) {
+    LedgerCard(modifier = modifier) {
+        Column(modifier = Modifier.animateContentSize()) {
             Row(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.weight(1f).padding(end = 12.dp)) {
                     Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
                         SimpleDateFormat("EEE d MMM · h:mm a", Locale.getDefault()).format(Date(transaction.timestamp)),
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MetaStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Text(formatKes(transaction.amount), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(formatKes(transaction.amount), style = MaterialTheme.typography.titleMedium)
             }
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
             Surface(
                 color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(8.dp),
+                shape = MaterialTheme.shapes.small,
                 modifier = Modifier.fillMaxWidth().clickable { showFullMessage = !showFullMessage }
             ) {
                 Column(Modifier.padding(12.dp)) {
                     Text(
                         transaction.rawMessage,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MetaStyle.copy(lineHeight = 18.sp),
                         maxLines = if (showFullMessage) Int.MAX_VALUE else 3,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         if (showFullMessage) "Show less" else "Show full message",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = 4.dp)
+                        modifier = Modifier.padding(top = 8.dp)
                     )
                 }
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(16.dp))
             LabelPicker(
                 transaction = transaction,
                 initialLabel = null,
