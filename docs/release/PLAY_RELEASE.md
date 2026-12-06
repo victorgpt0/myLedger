@@ -33,7 +33,7 @@ In Play Console, enrol in **Play App Signing**. Google holds the app signing key
 
 Release builds use R8 (minify and resource shrinking). Before each upload, install a release build on a real phone and check the main flows: permission grant/deny, full import, analytics pages.
 
-Increase `versionCode` in `app/build.gradle.kts` by 1 for every upload, on any track.
+Every upload, on any track, needs a higher `versionCode` than all earlier ones. The CI workflow (section 6) derives it from the release tag. For a manual upload, pass it yourself: `-Pmyledger.versionCode=1002000 -Pmyledger.versionName=1.2.0`.
 
 ## 3. Play Console forms
 
@@ -96,3 +96,42 @@ Priority can only be set through the **Play Developer Publishing API** (`edits.t
 - [ ] Fill in the privacy policy placeholders, enable Pages (source: GitHub Actions), and merge `site/` to `main`.
 - [ ] Parser coverage: collect real samples of M-PESA message types not yet handled (Fuliza, reversals, M-Shwari/ZIIDI confirmations, Pochi, deposits) and add patterns.
 - [ ] Crash and ANR monitoring: Play Console vitals covers basics. A third-party SDK would change the Data safety answers above.
+
+## 6. Releasing from GitHub Actions
+
+Two workflows drive releases with fastlane (`fastlane/Fastfile`) and the Play Developer API:
+
+- **`play-release.yml`** runs on a pushed tag `vMAJOR.MINOR.PATCH`. It runs the unit tests and `lintRelease`, builds a signed bundle, checks the signature, and uploads the bundle and R8 mapping to the **internal** track. The release notes are the tag message. `versionCode` = `MAJOR*1000000 + MINOR*1000 + PATCH` (v1.2.0 → 1002000). To re-cut a build, bump PATCH. Run it by hand (Actions › Play release › Run workflow) to pick another track, a staged rollout, an in-app update priority (section 4) or draft status.
+- **`play-promote.yml`** (manual only) moves an existing `versionCode` between tracks without rebuilding, or changes the rollout fraction on the same track. Release notes and update priority carry over from the source release.
+
+### Typical rollout
+
+```bash
+git tag -a v1.2.0 -m "Fuliza messages are now recognised. Faster first import."
+git push origin v1.2.0                     # → internal track
+```
+
+Then, in Actions › Play promote:
+
+1. internal → beta (rollout 1): closed testers get it.
+2. beta → production, rollout `0.1`: 10% of users.
+3. production → production, rollout `0.5`, then `1`. Watch Play Console › Android vitals between steps. To halt a rollout, use Play Console.
+
+Need an immediate update for a critical fix? Run **Play release** by hand with `update_priority` 4 or 5. Priority is fixed when the release is created.
+
+### One-time setup
+
+1. **First upload is manual.** The API can't upload until the app exists in Play Console with one bundle uploaded there. Build locally (section 2) and upload it to internal testing in the Console.
+2. **Service account.** In Google Cloud, enable the *Google Play Android Developer API*, create a service account and download a JSON key. In Play Console › Users and permissions, invite the service account's email and grant this app *Release to production, exclude devices, and use Play App Signing*, *Release apps to testing tracks* and *Manage testing tracks*. The key can take up to a day to start working.
+3. **GitHub environment `play`** (Settings › Environments) with these secrets:
+
+   | Secret | Value |
+   |---|---|
+   | `MYLEDGER_KEYSTORE_BASE64` | `base64 -w0 myledger-upload.jks` |
+   | `MYLEDGER_KEYSTORE_PASSWORD` | from `keystore.properties` |
+   | `MYLEDGER_KEY_ALIAS` | from `keystore.properties` |
+   | `MYLEDGER_KEY_PASSWORD` | from `keystore.properties` |
+   | `PLAY_SERVICE_ACCOUNT_JSON` | the whole JSON key file |
+
+   Add yourself as a required reviewer so nothing uploads without approval. You can also limit the environment to `v*` tags.
+4. **Before the first review is complete**, Play only accepts draft releases. Run the workflows with `draft` ticked and roll them out from the Console until the app is published.

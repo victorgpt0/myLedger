@@ -31,9 +31,11 @@ android {
         applicationId = "com.waystar.myLedger"
         minSdk = 24
         targetSdk = 36
-        // Bump versionCode by 1 for every upload to Play (any track); versionName is user-facing.
-        versionCode = 1
-        versionName = "1.0.0"
+        // CI derives both from the release tag (-Pmyledger.versionCode / -Pmyledger.versionName,
+        // see .github/workflows/play-release.yml). The fallbacks are for local builds; for a
+        // manual upload, bump versionCode above every code already on Play (any track).
+        versionCode = (findProperty("myledger.versionCode") as String?)?.toInt() ?: 1
+        versionName = (findProperty("myledger.versionName") as String?) ?: "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
