@@ -1,0 +1,157 @@
+# Builds a signed bundle and uploads it to Google Play.
+#
+# Normal path: push an annotated tag  ->  git tag -a v1.2.0 -m "Release notes users will see"
+#                                         git push origin v1.2.0
+# The tag goes to the internal track. Move it further with play-promote.yml.
+# versionCode comes from the tag: vMAJOR.MINOR.PATCH -> MAJOR*1000000 + MINOR*1000 + PATCH
+# (v1.2.0 -> 1002000), so every new tag gets a higher code. To re-cut a build, bump PATCH.
+#
+# Setup, secrets and the first (manual) upload: docs/release/PLAY_RELEASE.md, section 6.
+name: Play release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to build, e.g. v1.2.0"
+        required: true
+      track:
+        description: "Track to upload to"
+        type: choice
+        options: [internal, alpha, beta, production]
+        default: internal
+      rollout:
+        description: "User fraction, 0 < x <= 1 (1 = everyone; 0.1 = staged 10%)"
+        default: "1"
+      update_priority:
+        description: "In-app update priority 0-5 (4-5 = immediate, 2-3 = flexible)"
+        type: choice
+        options: ["0", "1", "2", "3", "4", "5"]
+        default: "0"
+      draft:
+        description: "Create as draft (required until the app's first Play review)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    # Holds the secrets. Add required reviewers on this environment to gate uploads.
+    environment: play
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      TRACK: ${{ inputs.track || 'internal' }}
+      # The default store-listing language in Play Console; release notes go under it.
+      PLAY_LOCALE: en-US
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Derive version from tag
+        id: version
+        run: |
+          if [[ ! "$TAG" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::Tag '$TAG' is not vMAJOR.MINOR.PATCH"; exit 1
+          fi
+          major=${BASH_REMATCH[1]} minor=${BASH_REMATCH[2]} patch=${BASH_REMATCH[3]}
+          if (( 10#$minor > 999 || 10#$patch > 999 )); then
+            echo "::error::MINOR and PATCH must be below 1000"; exit 1
+          fi
+          code=$(( 10#$major * 1000000 + 10#$minor * 1000 + 10#$patch ))
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "name=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "Building $TAG as versionCode $code" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check secrets
+        env:
+          KEYSTORE: ${{ secrets.MYLEDGER_KEYSTORE_BASE64 }}
+          STORE_PW: ${{ secrets.MYLEDGER_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.MYLEDGER_KEY_ALIAS }}
+          KEY_PW: ${{ secrets.MYLEDGER_KEY_PASSWORD }}
+          PLAY_KEY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          missing=0
+          for v in KEYSTORE STORE_PW ALIAS KEY_PW PLAY_KEY; do
+            if [[ -z "${!v}" ]]; then echo "::error::Secret for $v is not set"; missing=1; fi
+          done
+          exit $missing
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Decode upload key
+        env:
+          KEYSTORE: ${{ secrets.MYLEDGER_KEYSTORE_BASE64 }}
+          PLAY_KEY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          echo "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          printf '%s' "$PLAY_KEY" > "$RUNNER_TEMP/play.json"
+
+      - name: Test, lint and build bundle
+        env:
+          MYLEDGER_KEYSTORE: ${{ runner.temp }}/upload.jks
+          MYLEDGER_KEYSTORE_PASSWORD: ${{ secrets.MYLEDGER_KEYSTORE_PASSWORD }}
+          MYLEDGER_KEY_ALIAS: ${{ secrets.MYLEDGER_KEY_ALIAS }}
+          MYLEDGER_KEY_PASSWORD: ${{ secrets.MYLEDGER_KEY_PASSWORD }}
+        run: >
+          ./gradlew --no-daemon testDebugUnitTest lintRelease bundleRelease
+          -Pmyledger.versionCode=${{ steps.version.outputs.code }}
+          -Pmyledger.versionName=${{ steps.version.outputs.name }}
+
+      - name: Verify the bundle is signed
+        run: jarsigner -verify app/build/outputs/bundle/release/app-release.aab | grep -q "jar verified"
+
+      - name: Release notes from the tag message
+        run: |
+          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+          notes=$(git tag -l --format='%(contents)' "$TAG" | sed '/-----BEGIN PGP SIGNATURE-----/,$d')
+          if [[ -z "${notes//[[:space:]]/}" ]]; then notes="Bug fixes and improvements."; fi
+          dir="$RUNNER_TEMP/metadata/$PLAY_LOCALE/changelogs"
+          mkdir -p "$dir"
+          # Play caps release notes at 500 characters.
+          printf '%s' "${notes:0:500}" > "$dir/${{ steps.version.outputs.code }}.txt"
+          echo "PLAY_METADATA_PATH=$RUNNER_TEMP/metadata" >> "$GITHUB_ENV"
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+
+      - name: Install fastlane
+        run: gem install fastlane -v '~> 2.242' --no-document
+
+      - name: Upload to Play (${{ env.TRACK }})
+        env:
+          PLAY_JSON_KEY: ${{ runner.temp }}/play.json
+          PLAY_AAB: app/build/outputs/bundle/release/app-release.aab
+          PLAY_MAPPING: app/build/outputs/mapping/release/mapping.txt
+          PLAY_TRACK: ${{ env.TRACK }}
+          PLAY_ROLLOUT: ${{ inputs.rollout || '1' }}
+          PLAY_UPDATE_PRIORITY: ${{ inputs.update_priority || '0' }}
+          PLAY_DRAFT: ${{ inputs.draft && 'true' || 'false' }}
+        run: fastlane android upload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: myledger-${{ env.TAG }}
+          path: |
+            app/build/outputs/bundle/release/app-release.aab
+            app/build/outputs/mapping/release/mapping.txt
+          retention-days: 90
+
+      - name: Remove keys
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/play.json"

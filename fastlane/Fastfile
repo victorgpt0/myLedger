@@ -1,0 +1,88 @@
+# Play Store lanes, run by .github/workflows/play-release.yml and play-promote.yml.
+# Inputs come from environment variables, so the workflows stay the one place where the
+# track, rollout and priority are chosen. See docs/release/PLAY_RELEASE.md.
+
+default_platform(:android)
+
+PACKAGE_NAME = "com.waystar.myLedger"
+
+def env!(name)
+  value = ENV[name].to_s
+  UI.user_error!("#{name} is not set") if value.empty?
+  value
+end
+
+# PLAY_ROLLOUT is the user fraction: 1 = everyone, 0.1 = a 10% staged rollout.
+def rollout
+  value = ENV["PLAY_ROLLOUT"].to_s.empty? ? "1" : ENV["PLAY_ROLLOUT"]
+  fraction = Float(value) rescue UI.user_error!("PLAY_ROLLOUT must be a number, got '#{value}'")
+  UI.user_error!("PLAY_ROLLOUT must be in (0, 1], got #{value}") unless fraction > 0 && fraction <= 1
+  fraction
+end
+
+# A draft release is created but not sent to anyone. Play requires drafts until the app's
+# first review is done, and the API cannot attach a rollout fraction to one.
+def draft?
+  ENV["PLAY_DRAFT"] == "true"
+end
+
+def status_for(fraction)
+  return "draft" if draft?
+  fraction < 1 ? "inProgress" : "completed"
+end
+
+platform :android do
+  desc "Upload a signed bundle to a track"
+  lane :upload do
+    fraction = rollout
+    upload_to_play_store(
+      package_name: PACKAGE_NAME,
+      json_key: env!("PLAY_JSON_KEY"),
+      aab: env!("PLAY_AAB"),
+      mapping: ENV["PLAY_MAPPING"],
+      track: env!("PLAY_TRACK"),
+      release_status: status_for(fraction),
+      rollout: (fraction < 1 && !draft?) ? fraction.to_s : nil,
+      # Set once, when the release is created; promotions carry it over. 0-5, read by
+      # domain/update/UpdatePolicy.
+      in_app_update_priority: env!("PLAY_UPDATE_PRIORITY").to_i,
+      # Only the release notes (changelogs/<versionCode>.txt) are uploaded. The store
+      # listing text and graphics are managed in Play Console.
+      metadata_path: env!("PLAY_METADATA_PATH"),
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      skip_upload_changelogs: false
+    )
+  end
+
+  desc "Promote a release to another track, or change the rollout on its own track"
+  lane :promote do
+    from = env!("PLAY_FROM_TRACK")
+    to = env!("PLAY_TO_TRACK")
+    fraction = rollout
+    options = {
+      package_name: PACKAGE_NAME,
+      json_key: env!("PLAY_JSON_KEY"),
+      track: from,
+      version_code: env!("PLAY_VERSION_CODE").to_i,
+      skip_upload_apk: true,
+      skip_upload_aab: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    }
+    if from == to
+      UI.user_error!("A draft can't be re-rolled on its own track; promote it instead") if draft?
+      # Staged rollout step: 0.1 -> 0.5, or 1 to release to everyone.
+      options[:rollout] = fraction.to_s
+    else
+      # Copies the source release, including its release notes and update priority.
+      options[:track_promote_to] = to
+      options[:track_promote_release_status] = status_for(fraction)
+      options[:rollout] = fraction.to_s if fraction < 1 && !draft?
+    end
+    upload_to_play_store(**options)
+  end
+end

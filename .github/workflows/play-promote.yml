@@ -1,0 +1,79 @@
+# Moves a build that is already on Play between tracks, or changes a staged rollout.
+# Nothing is rebuilt: the exact bundle testers had is the one that ships.
+#
+#   internal -> beta              promote after internal testing
+#   beta -> production, 0.1       staged rollout to 10%
+#   production -> production, 0.5 widen to 50%; 1 releases to everyone
+#
+# To halt a bad rollout, use Play Console (Release > Production > Halt rollout).
+name: Play promote
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: "versionCode to move (shown in the release run summary, e.g. 1002000)"
+        required: true
+      from_track:
+        type: choice
+        options: [internal, alpha, beta, production]
+        default: internal
+      to_track:
+        type: choice
+        options: [internal, alpha, beta, production]
+        default: beta
+      rollout:
+        description: "User fraction, 0 < x <= 1 (1 = everyone)"
+        default: "1"
+      draft:
+        description: "Create as draft (required until the app's first Play review)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-release
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    environment: play
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check input
+        env:
+          CODE: ${{ inputs.version_code }}
+        run: |
+          [[ "$CODE" =~ ^[0-9]+$ ]] || { echo "::error::version_code must be a number"; exit 1; }
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+
+      - name: Install fastlane
+        run: gem install fastlane -v '~> 2.242' --no-document
+
+      - name: Write service-account key
+        env:
+          PLAY_KEY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          [[ -n "$PLAY_KEY" ]] || { echo "::error::PLAY_SERVICE_ACCOUNT_JSON is not set"; exit 1; }
+          printf '%s' "$PLAY_KEY" > "$RUNNER_TEMP/play.json"
+
+      - name: ${{ inputs.from_track }} -> ${{ inputs.to_track }} (${{ inputs.rollout }})
+        env:
+          PLAY_JSON_KEY: ${{ runner.temp }}/play.json
+          PLAY_VERSION_CODE: ${{ inputs.version_code }}
+          PLAY_FROM_TRACK: ${{ inputs.from_track }}
+          PLAY_TO_TRACK: ${{ inputs.to_track }}
+          PLAY_ROLLOUT: ${{ inputs.rollout }}
+          PLAY_DRAFT: ${{ inputs.draft }}
+        run: fastlane android promote
+
+      - name: Remove key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/play.json"
